@@ -61,7 +61,7 @@ g3cv <- subset(cv3, modelo == G3); g3t <- subset(te3, modelo == G3)
 ols_cv <- subset(cv3, grepl("OLS", modelo)); ols_t <- subset(te3, grepl("OLS", modelo))
 ```
 
-**Enfoque común.** En los tres casos todo lo que se estima con datos (imputación, escalado, balanceo, filtro de outliers) va dentro de un `Pipeline` ajustado solo con el entrenamiento de cada fold, los hiperparámetros se buscan con `GridSearchCV` (5 folds) y el test (20 %) se usa una sola vez. El código parte de los notebooks de clase; los aportes nuevos (dentro del 20 % permitido) están marcados en cada notebook.
+**Enfoque común.** En los tres casos todo lo que se estima con datos (imputación, escalado, balanceo, filtro de outliers) va dentro de un `Pipeline` ajustado solo con el entrenamiento de cada fold, los hiperparámetros se buscan con `GridSearchCV` (5 folds) y el test (20 %) se usa una sola vez. El código parte de los notebooks de clase. **Código nuevo (dentro del 20 % permitido, marcado [NUEVO] en los notebooks):** en el caso 1, la poda previa por el principio Apriori (para procesar 26 millones de calificaciones), la comparación con `ratings_small` y una evaluación fuera de muestra como recomendador (para responder la pregunta c con evidencia); en el caso 2, LightGBM y un Stacking de los mejores ensambles (ensambles más fuertes que los de clase) y la elección del umbral con F2 (el *undersampling* infla las probabilidades); en el caso 3, el logaritmo del precio con `TransformedTargetRegressor` (precio asimétrico y métrica de Kaggle), el filtro de outliers solo al entrenar con `FunctionSampler` (evita *data leakage*) y un Stacking de los tres modelos regularizados.
 
 # Caso 1: Recomendación de películas con Reglas de Asociación
 
