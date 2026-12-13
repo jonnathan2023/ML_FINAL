@@ -1,4 +1,0 @@
-modelo,combinaciones,ap_media,roc_auc_media,f1_media,recall_media,precision_media,ap_sd,seg_ajuste_por_fold,seg_busqueda,mejores_parametros,familia
-LightGBM,8,0.7861,0.9737,0.5576,0.8545,0.414,0.0476,3.368,34.5422,"{'learning_rate': 0.05, 'n_estimators': 100, 'num_leaves': 31}",Homogéneo: Boosting
-Stacking de ensambles,3,0.7757,0.9809,0.7313,0.8492,0.6428,0.0573,284.6919,599.2494,{'final_estimator__C': 0.1},Heterogéneo
-Bagging,18,0.7654,0.9752,0.5832,0.8545,0.4453,0.0513,12.9105,166.8794,"{'max_features': 1.0, 'max_samples': 0.5, 'n_estimators': 200}",Homogéneo: Bagging

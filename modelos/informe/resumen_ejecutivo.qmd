@@ -52,8 +52,7 @@ menor <- lee(C1, "reglas_menor_lift.csv"); cob <- lee(C1, "cobertura_catalogo.cs
 ev1 <- lee(C1, "evaluacion_recomendador.csv")
 ev_r <- subset(ev1, modelo == "Reglas de asociación"); ev_p <- subset(ev1, modelo == "Popularidad (base)")
 
-cv2 <- lee(C2, "etapaB_comparacion_cv.csv"); sel <- lee(C2, "seleccionados.csv"); te2 <- lee(C2, "evaluacion_test.csv")
-G2 <- sel$modelo[1]; g2t <- subset(te2, modelo == G2); base2 <- subset(te2, modelo == "Regresión logística (base)")
+prop2 <- lee(C2, "propuestas_cv.csv"); te2 <- lee(C2, "evaluacion_test.csv")
 
 cv3 <- lee(C3, "etapaB_comparacion_cv.csv"); te3 <- lee(C3, "evaluacion_test.csv"); coef3 <- lee(C3, "coeficientes_resumen.csv")
 G3 <- cv3$modelo[cv3$modelo %in% c("Ridge", "Lasso", "Elastic Net", "Stacking (Ridge + Lasso + EN)")][1]
@@ -61,7 +60,7 @@ g3cv <- subset(cv3, modelo == G3); g3t <- subset(te3, modelo == G3)
 ols_cv <- subset(cv3, grepl("OLS", modelo)); ols_t <- subset(te3, grepl("OLS", modelo))
 ```
 
-**Enfoque común.** En los tres casos todo lo que se estima con datos (imputación, escalado, balanceo, filtro de outliers) va dentro de un `Pipeline` ajustado solo con el entrenamiento de cada fold, los hiperparámetros se buscan con `GridSearchCV` (5 folds) y el test (20 %) se usa una sola vez. El código parte de los notebooks de clase. **Código nuevo (dentro del 20 % permitido, marcado [NUEVO] en los notebooks):** en el caso 1, la poda previa por el principio Apriori (para procesar 26 millones de calificaciones), la comparación con `ratings_small` y una evaluación fuera de muestra como recomendador (para responder la pregunta c con evidencia); en el caso 2, LightGBM y un Stacking de los mejores ensambles (ensambles más fuertes que los de clase) y la elección del umbral con F2 (el *undersampling* infla las probabilidades); en el caso 3, el logaritmo del precio con `TransformedTargetRegressor` (precio asimétrico y métrica de Kaggle), el filtro de outliers solo al entrenar con `FunctionSampler` (evita *data leakage*) y un Stacking de los tres modelos regularizados.
+**Enfoque común.** En los tres casos todo lo que se estima con datos (imputación, escalado, balanceo, filtro de outliers) va dentro de un `Pipeline` ajustado solo con el entrenamiento de cada fold, los hiperparámetros se buscan con `GridSearchCV` (5 folds) y el test (20 %) se usa una sola vez. El código parte de los notebooks de clase. **Código nuevo (dentro del 20 % permitido, marcado [NUEVO] en los notebooks):** en el caso 1, la poda previa por el principio Apriori (para procesar 26 millones de calificaciones), la comparación con `ratings_small` y una evaluación fuera de muestra como recomendador (para responder la pregunta c con evidencia); en el caso 2, XGBoost (boosting con regularización y balanceo nativo con `scale_pos_weight`, sin crear filas sintéticas) y el umbral de decisión con predicciones *out-of-fold* (el corte en 0.5 supone costos iguales para ambos errores); en el caso 3, el logaritmo del precio con `TransformedTargetRegressor` (precio asimétrico y métrica de Kaggle), el filtro de outliers solo al entrenar con `FunctionSampler` (evita *data leakage*) y un Stacking de los tres modelos regularizados.
 
 # Caso 1: Recomendación de películas con Reglas de Asociación
 
@@ -84,29 +83,28 @@ tab(u, "Reglas con mayor Lift", nombres = c("Antecedente", "Consecuente", "Sopor
 
 # Caso 2: Detección de fraude con Ensamble y Stacking
 
-**Preprocesamiento (a).** 284 807 transacciones sin faltantes; se eliminaron 1 081 duplicadas antes de dividir. Solo el **0.17 %** son fraudes, por lo que el *accuracy* no sirve (99.83 % sin detectar ninguno). Los outliers **se conservaron**: 458 de los 473 fraudes tienen alguna variable atípica, es decir, el fraude *es* lo atípico. `Time` y `Amount` se escalaron con RobustScaler y `V1`–`V28` con StandardScaler. Entre seis estrategias de balanceo, todas las que usan todos los datos lograron el mismo Average Precision; se eligió *undersampling* 1:10 dentro del pipeline porque pierde solo 0.02 puntos y entrena con 55 veces menos filas, lo que hace viable comparar 8 ensambles.
+**Preprocesamiento (a).** 284 807 transacciones sin faltantes; se eliminaron 1 081 duplicadas antes de dividir. Solo el **0.17 %** son fraudes, por lo que el *accuracy* no sirve (99.83 % sin detectar ninguno). Los outliers **se conservaron**: el fraude *es* lo atípico, no son errores de registro y los ensambles de árboles no se distorsionan con valores extremos; `Time` y `Amount` se escalaron con RobustScaler (mediana e IQR) dentro del pipeline. El balanceo se trató como un hiperparámetro: se cruzaron 5 modelos con 7 estrategias en validación cruzada, y las que usan todos los datos (pesos de clase y SMOTE) superaron al *undersampling* por 0.06 a 0.09 puntos de PR-AUC en los modelos de árboles.
 
-**Métrica.** **Average Precision (PR-AUC)**: se concentra en la clase fraude y no depende del umbral. El umbral final se eligió con **F2**, que prioriza el *recall*, porque dejar pasar un fraude cuesta más que una falsa alarma.
+**Métrica.** **Average Precision (PR-AUC)**: se concentra en la clase fraude y no depende del umbral.
 
-**Modelos y búsqueda de hiperparámetros (b, c).** Todos los ensambles de clase con sus grillas (Bagging, Random Forest, AdaBoost, Gradient Boosting, Voting, Stacking), más LightGBM y un Stacking de los mejores ensambles; la regresión logística es el modelo base. Se eligió el mejor de cada familia:
+**Modelos y búsqueda de hiperparámetros (b, c).** Se compararon primero los 12 clasificadores de clase más LightGBM y XGBoost. Con los mejores se construyeron 3 propuestas, una por familia de ensamble, afinadas con `GridSearchCV` y Average Precision como criterio:
 
 ```{r}
-s <- sel[, c("familia", "modelo", "ap_media", "ap_sd")]
-tab(s, "Los 3 clasificadores seleccionados (validación cruzada)", digits = 3,
-    nombres = c("Familia", "Modelo", "AP", "sd"))
+tab(prop2[, c("propuesta", "familia", "balanceo", "pr_auc_cv")], "Las 3 propuestas (validación cruzada)", digits = 3,
+    nombres = c("Propuesta", "Familia", "Balanceo", "PR-AUC (CV)"))
 ```
 
 **Evaluación (d).**
 
 ```{r}
-t2 <- te2[, c("modelo", "average_precision", "recall", "precision", "f1", "TP", "FN", "FP")]
+t2 <- te2[, c("modelo", "umbral", "pr_auc", "recall", "precision", "f1", "TP", "FN", "FP")]
 tab(t2, "Desempeño en el test (95 fraudes entre 56 746 transacciones)", digits = 3,
-    nombres = c("Modelo", "AP", "Recall", "Precisión", "F1", "Fraudes detectados", "Fraudes no detectados", "Falsas alarmas"))
+    nombres = c("Modelo", "Umbral", "PR-AUC", "Recall", "Precisión", "F1", "Fraudes detectados", "No detectados", "Falsas alarmas"))
 ```
 
-El ganador, elegido por validación cruzada, es **`r G2`**, que también tiene el mejor AP en el test (`r num(g2t$average_precision)` frente a `r num(base2$average_precision)` del modelo base). Con el umbral F2 detecta `r g2t$TP` de los 95 fraudes con solo `r g2t$FP` falsas alarmas entre 56 651 transacciones legítimas (0.05 %), mientras que la regresión logística genera `r base2$FP`. Bagging logra un desempeño operativo casi idéntico, y el Stacking de ensambles, segundo en validación cruzada, no mejoró en el test y es el más costoso de entrenar: combinar modelos fuertes y parecidos no garantiza ganancia. Las diferencias entre los mejores modelos están dentro de una desviación estándar, porque cada fold de validación tiene solo unos 76 fraudes. Las variables más importantes (`V14`, `V4`, `V10`) coinciden con el EDA.
+El ganador, elegido por validación cruzada, es **XGBoost** con `scale_pos_weight = 50` (PR-AUC 0.859 en CV y 0.824 en el test). Con el umbral de 0.713, elegido con predicciones *out-of-fold* del entrenamiento, **detecta 73 de los 95 fraudes con solo 2 falsas alarmas** entre 56 651 transacciones legítimas. En el test las tres propuestas quedan empatadas (0.823 a 0.824): el Stacking detecta un fraude más, pero con el doble de falsas alarmas y mayor costo de entrenamiento.
 
-**Recomendación.** Bloquear automáticamente sobre el umbral y enviar a revisión manual una franja de riesgo intermedia, ajustando el umbral al costo real de cada error. Como los datos cubren solo dos días, conviene validar con datos más recientes antes de llevarlo a producción.
+**Recomendación.** Bloquear automáticamente sobre el umbral y enviar a revisión manual una franja de riesgo intermedia para recuperar parte de los 22 fraudes no detectados. Como los datos cubren solo dos días, conviene validar con datos más recientes antes de llevarlo a producción.
 
 ```{=latex}
 \newpage

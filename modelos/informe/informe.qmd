@@ -81,10 +81,10 @@ $$\fbox{Datos}\rightarrow\fbox{Train (selección mediante validación cruzada)}+
 
 1. **Partición.** En los casos 2 y 3 se separa un 20 % como test final (`random_state = 42`; estratificado en el caso 2). El test se usa **una sola vez**, al final.
 2. **Pipeline sin *data leakage*.** Todo lo que se estima a partir de los datos (imputación, escalado, balanceo, filtro de outliers) va **dentro** del `Pipeline`, de modo que en cada fold se ajusta solo con la parte de entrenamiento. Las únicas transformaciones previas son reglas fijas que miran una sola fila (por ejemplo, "`NA` en garaje significa *no tiene garaje*").
-3. **Búsqueda de hiperparámetros.** `GridSearchCV` con 5 folds (estratificados en el caso 2), con las grillas del código de clase.
+3. **Búsqueda de hiperparámetros.** `GridSearchCV` con validación cruzada (5 folds; en el caso 2, estratificada y con 3 o 5 folds según el modelo), con grillas basadas en el código de clase.
 4. **Comparación.** Cada caso termina con una tabla de todos los candidatos ordenada por su métrica principal; los modelos descartados se justifican con números.
 
-**Herramientas.** Python 3.12 con scikit-learn 1.10, pandas, mlxtend (reglas de asociación), imbalanced-learn (balanceo dentro del pipeline) y LightGBM, instalados en un entorno aislado (`ML_FINAL/.venv`).
+**Herramientas.** Python 3.12 con scikit-learn 1.10, pandas, mlxtend (reglas de asociación), imbalanced-learn (balanceo dentro del pipeline), LightGBM y XGBoost, instalados en un entorno aislado (`ML_FINAL/.venv`).
 
 ```{=latex}
 \newpage
@@ -258,147 +258,110 @@ tab(e, "Evaluación fuera de muestra (usuarios de prueba con al menos 5 películ
 # Caso 2: Detección de fraude con Ensamble y Stacking
 
 ```{r c2-datos}
-bal   <- lee(C2, "etapaA_balanceo.csv")
-cv2   <- lee(C2, "etapaB_comparacion_cv.csv")
-sel   <- lee(C2, "seleccionados.csv")
-desc2 <- lee(C2, "descartes.csv")
-umb   <- lee(C2, "etapaC_umbrales_oof.csv")
-te2   <- lee(C2, "evaluacion_test.csv")
-out2  <- read_csv(file.path("..", C2, "resultados", "outliers_iqr.csv"), show_col_types = FALSE)
-G2    <- sel$modelo[1]
-g2t   <- subset(te2, modelo == G2)
-base2 <- subset(te2, modelo == "Regresión logística (base)")
+bench2 <- lee(C2, "benchmark_cv.csv")
+bal2   <- lee(C2, "balanceo_pr_auc.csv")
+prop2  <- lee(C2, "propuestas_cv.csv")
+te2    <- lee(C2, "evaluacion_test.csv")
 ```
 
 **Problema.** Una entidad financiera necesita identificar en tiempo real si una transacción con tarjeta es fraudulenta, para bloquearla. El dataset (Kaggle, `mlg-ulb/creditcardfraud`) tiene 284 807 transacciones de septiembre de 2013: `V1` a `V28` son componentes principales (anonimizadas por confidencialidad), y `Time` y `Amount` están en escala original.
 
-## Análisis exploratorio
+## Preprocesamiento (rúbrica a)
 
-- **Desbalance extremo:** 492 fraudes (0.17 %), unos 578 legítimos por cada fraude. Un modelo que nunca detecta fraude tiene un *accuracy* de 99.83 %: el *accuracy* no sirve para comparar.
-- `Amount` es muy asimétrico y los fraudes no son necesariamente montos altos; la proporción de fraude es mayor de madrugada.
-- Varias componentes separan bien las clases (`V17`, `V14`, `V12`, `V10`, con correlaciones de −0.33 a −0.22 con `Class`).
+- **Faltantes:** no hay, así que no se requiere imputación.
+- **Duplicados:** hay 1 081 filas duplicadas, que se eliminan **antes** de separar train y test (una transacción repetida en ambos conjuntos haría que el modelo se evalúe con datos que ya vio). Quedan 283 726 transacciones y 473 fraudes (0.167 %).
+- **Desbalance extremo:** unos 600 legítimos por cada fraude. Un modelo que nunca detecta fraude tiene un *accuracy* de 99.83 %, así que el *accuracy* no sirve para comparar.
+- **Partición:** 80/20 estratificada. Entrenamiento: 226 980 transacciones con 378 fraudes. Test: 56 746 con 95 fraudes, que solo se usa al final.
+- **Outliers y escalado:** **no se eliminan outliers**, por tres razones:
+    1. **El fraude es el comportamiento atípico.** Cualquier criterio de detección de outliers, univariado (IQR) o multivariado (Isolation Forest, LOF), busca justamente las transacciones raras; eliminarlas quitaría fraudes de una clase que ya es solo el 0.17 % de los datos.
+    2. **No son errores de registro.** `V1` a `V28` vienen de un PCA (ya centradas y en escalas comparables) y los montos extremos son compras reales, no valores imposibles.
+    3. **Los modelos elegidos no los necesitan quitar.** Los ensambles de árboles dividen por umbrales, así que un valor extremo no distorsiona el ajuste como en un modelo lineal.
+
+  Para que los extremos no dominen la escala, `Time` y `Amount` (muy asimétrico: máximo de 272 en la escala robusta) se escalan con **RobustScaler**, que usa la mediana y el IQR. El escalador va dentro del `Pipeline` de `imblearn`, por lo que en cada fold se ajusta solo con la parte de entrenamiento.
+
+El análisis exploratorio se hizo solo con el entrenamiento. Con la prueba de Kolmogorov-Smirnov, 28 de las 30 variables tienen distribuciones distintas entre fraude y legítima (p < 0.01). Las transacciones de monto 0 tienen una tasa de fraude de 1.26 %, frente a 0.16 % en el resto.
 
 ```{r}
-#| fig-cap: "Variables más relacionadas con la clase (sin outliers en el gráfico)"
-#| out-width: "88%"
+#| fig-cap: "Separación entre clases según la prueba de Kolmogorov-Smirnov (solo entrenamiento)"
+#| out-width: "60%"
 #| fig-align: center
-fig(C2, "eda_variables_clase.png")
+fig(C2, "eda_ks_variables.png")
 ```
 
-## Valores faltantes y duplicados
+**Métrica principal: Average Precision (PR-AUC).** El AUC-ROC es engañoso con este desbalance (los falsos positivos se diluyen entre más de 200 000 legítimas), mientras que la curva Precision-Recall se concentra en la clase fraude, como recomiendan los apuntes para clases minoritarias. Se registran también F1, precisión, recall y AUC-ROC.
 
-No hay valores faltantes, así que no se requiere imputación. Sí hay **1 081 filas duplicadas** (19 de ellas fraudes), que se eliminan **antes** de separar train y test: una transacción repetida en ambos conjuntos haría que el modelo se evalúe con datos que ya vio. Quedan 283 726 transacciones y 473 fraudes.
+## Comparación de clasificadores en validación cruzada
 
-## Outliers
-
-Con la regla del IQR, el 48.6 % de las filas tiene al menos una variable atípica, y **458 de los 473 fraudes** están entre ellas (la tasa de fraude es 0.33 % entre las filas atípicas y 0.01 % en el resto). En este problema **el fraude es el comportamiento atípico**: eliminar outliers eliminaría casi toda la clase que se quiere detectar.
-
-**Decisión: se conservan.** `Time` y `Amount` se escalan con **RobustScaler** (mediana e IQR, robusto a extremos) y `V1` a `V28` con **StandardScaler**; además, los ensambles de árboles son poco sensibles a valores extremos.
-
-## Pipeline y métrica
-
-Partición estratificada 80/20 (226 980 transacciones de entrenamiento con 378 fraudes; 56 746 de test con 95). El pipeline de `imblearn` aplica el balanceo **solo al entrenar**:
-
-$$\fbox{ColumnTransformer (Robust + Standard)}\rightarrow\fbox{Balanceo}\rightarrow\fbox{Clasificador}$$
-
-**Métrica principal: Average Precision (PR-AUC).** El AUC-ROC es engañoso con este desbalance (los falsos positivos se diluyen entre más de 200 000 legítimas), mientras que la curva Precision-Recall se concentra en la clase fraude, como recomiendan los apuntes para clases minoritarias. Además no depende del umbral, lo que permite comparar modelos antes de decidir dónde cortar. El umbral se elige después con **F2**, que da más peso al *recall*: en fraude, el error crítico es el falso negativo.
-
-## Etapa A: estrategia de balanceo
+Primero se evaluaron todos los clasificadores de los códigos de clase, más LightGBM y XGBoost, con el mismo esquema: `StratifiedKFold(5)` sobre el entrenamiento y un balanceo genérico de referencia (*undersampling* 1:10 dentro de cada fold).
 
 ```{r}
-b <- bal[, c("estrategia", "ap_media", "ap_sd", "roc_auc_media", "recall_media", "precision_media", "filas_entrenamiento_por_fold", "segundos")]
-tab(b, "Estrategias de balanceo con regresión logística (5-fold estratificado)", digits = 3,
-    nombres = c("Estrategia", "AP", "sd", "AUC-ROC", "Recall", "Precisión", "Filas por fold", "Segundos"))
+tab(bench2, "Clasificadores con undersampling 1:10 (5-fold estratificado, ordenado por PR-AUC)", digits = 3,
+    nombres = c("Modelo", "PR-AUC", "F1", "Precisión", "Recall", "AUC-ROC", "Seg./fold"))
 ```
 
-- Usar todos los datos (sin balanceo, pesos de clase, oversampling o SMOTE) da prácticamente el mismo AP (≈ 0.75): el balanceo cambia **dónde cae el umbral 0.5**, no la capacidad de **ordenar** las transacciones por riesgo.
-- *Undersampling* 1:1 pierde demasiada información (AP 0.58). *Undersampling* 1:10 pierde unos 0.02 puntos de AP, pero entrena con unas 3 300 filas por fold en lugar de 180 000 a 360 000.
-- **Decisión:** se usa *undersampling* 1:10 para todos los modelos de la Etapa B. Con 8 ensambles, unas 100 combinaciones de hiperparámetros y 5 folds, entrenar con todos los datos tomaría varias horas (un solo Gradient Boosting tardó más de 4 minutos por ajuste). Usar el mismo balanceo para todos mantiene la comparación justa.
-
-## Etapa B: clasificadores y búsqueda de hiperparámetros
-
-Se ajustaron todos los ensambles del código de clase, cada uno con su grilla, más **LightGBM [NUEVO]** (ensamble moderno que mencionan los apuntes) y un **Stacking de los mejores ensambles [NUEVO]**. La regresión logística es el modelo base.
+Los cinco mejores (XGBoost, LightGBM, MLP, Random Forest y regresión logística) se cruzaron con siete estrategias de balanceo, tratando el balanceo como un hiperparámetro más:
 
 ```{r}
-cvt <- cv2[, c("modelo", "ap_media", "ap_sd", "roc_auc_media", "recall_media", "precision_media", "combinaciones", "seg_busqueda", "mejores_parametros")]
-cvt$mejores_parametros <- gsub("DecisionTreeClassifier", "DT", cvt$mejores_parametros)
-tab(cvt, "Comparación en validación cruzada (ordenada por Average Precision)", digits = 3,
-    nombres = c("Modelo", "AP", "sd", "AUC-ROC", "Recall", "Precisión", "Comb.", "Seg.", "Mejores parámetros")) |>
-  column_spec(9, width = "5.5cm")
+tab(bal2, "PR-AUC en validación cruzada por modelo y estrategia de balanceo", digits = 3,
+    nombres = c("Modelo", "Sin balanceo", "Pesos de clase", "Under 0.1", "Under 0.5", "SMOTE 0.1", "Borderline SMOTE", "SMOTE + under"))
+```
+
+- **Usar todos los datos es clave.** El *undersampling* 1:10 pierde entre 0.06 y 0.09 de PR-AUC frente a los pesos de clase o SMOTE en los modelos de árboles: al descartar el 98 % de las legítimas, el modelo no aprende bien cómo es una transacción normal.
+- **XGBoost y Random Forest** son los más fuertes y estables (0.83 a 0.85 con casi cualquier balanceo que use todos los datos).
+- La regresión logística casi no cambia con el balanceo (≈ 0.75): un modelo lineal no aprovecha tanto los datos extra.
+
+## Modelos y búsqueda de hiperparámetros (rúbrica b y c)
+
+Con esa evidencia se construyeron **3 propuestas**, una por familia de ensamble, cada una con `GridSearchCV` y Average Precision como criterio:
+
+1. **Random Forest + SMOTE 0.1** (ensamble homogéneo, *bagging*), donde obtuvo su mejor F1. Grilla sobre `max_depth`, `min_samples_leaf` y `n_estimators`.
+2. **XGBoost** (ensamble homogéneo, *boosting*) **[NUEVO]**, que balancea con su parámetro `scale_pos_weight` sin crear filas sintéticas. Grilla sobre `max_depth`, `learning_rate` y `scale_pos_weight` en {10, 50, ≈ 600}.
+3. **Stacking** (ensamble heterogéneo) de XGBoost, Random Forest y una red neuronal MLP, con regresión logística como meta-modelo. Grilla sobre la regularización `C` del meta-modelo.
+
+```{r}
+tab(prop2[, c("propuesta", "familia", "balanceo", "mejores_parametros", "folds", "pr_auc_cv", "f1_cv")],
+    "Mejores hiperparámetros y desempeño en validación cruzada", digits = 4,
+    nombres = c("Propuesta", "Familia", "Balanceo", "Mejores parámetros", "Folds", "PR-AUC (CV)", "F1 (CV)")) |>
+  column_spec(4, width = "5cm")
+```
+
+El **ganador se elige por validación cruzada**, sin mirar el test: **XGBoost** (PR-AUC 0.859). Las tres propuestas quedan dentro de 0.013 puntos entre sí, que es menos de lo que varían los folds (con 378 fraudes, cada fold de validación tiene solo unos 76).
+
+## Umbral de decisión
+
+El corte por defecto en 0.5 supone costos iguales para ambos errores. Para el ganador se buscó el umbral que maximiza F1 con **predicciones *out-of-fold* del entrenamiento** (`cross_val_predict`, 5 folds), sin tocar el test: el umbral óptimo es **0.713**.
+
+## Evaluación final en el test (rúbrica d)
+
+```{r}
+tab(te2, "Desempeño en el test (95 fraudes entre 56 746 transacciones)", digits = 3,
+    nombres = c("Modelo", "Umbral", "PR-AUC", "F1", "Precisión", "Recall", "AUC-ROC", "TP", "FP", "FN"))
 ```
 
 ```{r}
-#| fig-cap: "Average Precision en validación cruzada (media ± desviación estándar)"
-#| out-width: "70%"
+#| fig-cap: "Curvas Precision-Recall y ROC en el test"
+#| out-width: "90%"
 #| fig-align: center
-fig(C2, "comparacion_cv.png")
-```
-
-## Selección de los 3 clasificadores y descartes
-
-La rúbrica pide 3 clasificadores y la evaluación exige Ensamble y Stacking. Se eligió **el mejor de cada familia de ensamble**:
-
-```{r}
-tab(sel[, c("familia", "modelo", "ap_media", "ap_sd")], "Clasificadores seleccionados", digits = 4,
-    nombres = c("Familia", "Modelo", "AP (CV)", "sd"))
+fig(C2, "curvas_pr_roc_test.png")
 ```
 
 ```{r}
-d <- desc2[, c("familia", "modelo", "ap_media", "diferencia_ap", "diferencia_en_sd", "seg_busqueda")]
-tab(d, "Modelos descartados", digits = 3,
-    nombres = c("Familia", "Modelo", "AP (CV)", "Diferencia con el elegido", "Diferencia en sd", "Segundos"))
-```
-
-- **Familia Bagging:** Bagging (0.765) y Random Forest (0.763) están empatados: la diferencia es de 0.06 desviaciones estándar. Se queda Bagging por su media más alta, pero Random Forest sería igual de válido.
-- **Familia Boosting:** LightGBM supera a AdaBoost (0.019 puntos menos) y a Gradient Boosting (0.045 menos), y además es el más rápido (unos 3 s por ajuste, frente a 16 a 34 s).
-- **Familia heterogénea:** el Stacking de ensambles supera al Voting (0.016 menos) y al Stacking del código de clase (0.050 menos). Este último es el peor de todos: sus modelos base (KNN, un solo árbol y SVM) son débiles con unas 3 300 filas de entrenamiento.
-- **Precaución:** casi todas las diferencias están dentro de una desviación estándar. Con 378 fraudes en el entrenamiento, cada fold de validación tiene solo unos 76, así que un par de fraudes mejor o peor clasificados mueve el ranking.
-
-## Etapa C: umbral de decisión [NUEVO]
-
-Con *undersampling* las probabilidades quedan "infladas" (el modelo entrenó con más fraude del real), así que el corte en 0.5 genera demasiadas falsas alarmas. El umbral se eligió **sin tocar el test**, con predicciones *out-of-fold* del entrenamiento:
-
-```{r}
-tab(umb, "Umbrales con predicciones out-of-fold (entrenamiento)", digits = 3,
-    nombres = c("Modelo", "Criterio", "Umbral", "Recall", "Precisión", "F1", "F2"))
-```
-
-## Evaluación final en el test
-
-```{r}
-t2 <- te2[, c("modelo", "umbral", "average_precision", "roc_auc", "recall", "precision", "f1", "f2", "TP", "FN", "FP")]
-tab(t2, "Desempeño en el test (umbral F2; la regresión logística usa 0.5)", digits = 3,
-    nombres = c("Modelo", "Umbral", "AP", "AUC-ROC", "Recall", "Precisión", "F1", "F2", "TP", "FN", "FP"))
-```
-
-```{r}
-#| fig-cap: "Curvas Precision-Recall en el test"
-#| out-width: "65%"
-#| fig-align: center
-fig(C2, "curvas_pr_test.png")
-```
-
-```{r}
-#| fig-cap: "Matrices de confusión en el test"
+#| fig-cap: "Matrices de confusión en el test (umbral 0.5)"
 #| out-width: "100%"
 fig(C2, "matrices_confusion_test.png")
 ```
 
 ## Conclusiones del caso 2
 
-**a. Preprocesamiento.** Sin faltantes; se eliminaron 1 081 duplicados antes de dividir. Los outliers se conservaron, porque 458 de los 473 fraudes son atípicos: el fraude *es* lo atípico. `Time` y `Amount` se escalaron con RobustScaler y las componentes `V` con StandardScaler. Se aplicó *undersampling* 1:10 dentro del pipeline, solo al entrenar.
+**a. Preprocesamiento.** Sin faltantes; se eliminaron 1 081 duplicados antes de dividir. Los outliers se conservaron, porque el fraude es lo atípico, y `Time` y `Amount` se escalaron con RobustScaler dentro del pipeline. El balanceo se trató como un hiperparámetro: las estrategias que usan todos los datos (pesos de clase y SMOTE) superan claramente al *undersampling*.
 
-**b. Los 3 clasificadores** (el mejor de cada familia): **LightGBM** (boosting), **Bagging** y **Stacking de ensambles** (heterogéneo). Se compararon 8 ensambles en total, más la regresión logística como modelo base.
+**b. Los 3 clasificadores:** **Random Forest con SMOTE** (bagging), **XGBoost** (boosting) y un **Stacking** de XGBoost, Random Forest y MLP (heterogéneo).
 
-**c. Búsqueda de hiperparámetros.** `GridSearchCV` con 5 folds estratificados y las grillas del código de clase, usando Average Precision como criterio. El umbral se eligió después con F2, sobre predicciones *out-of-fold*.
+**c. Búsqueda de hiperparámetros.** `GridSearchCV` con validación cruzada estratificada y Average Precision como criterio, siempre sobre el entrenamiento.
 
-**d. Evaluación.** El ganador, elegido por validación cruzada, es **LightGBM** (AP de 0.786 en CV). En el test también tiene el mejor AP (0.731, frente a 0.693 del modelo base). Con el umbral F2 (0.89) **detecta 74 de los 95 fraudes** (recall 0.78) con una precisión de 0.72: genera 29 falsas alarmas entre 56 651 transacciones legítimas (0.05 %). La regresión logística detecta 77, pero con 205 falsas alarmas, siete veces más. Bagging tiene un desempeño operativo casi idéntico (75 detectados, 23 falsas alarmas); la diferencia de uno o dos fraudes no es significativa.
+**d. Evaluación.** El ganador, elegido por validación cruzada, es **XGBoost** con `scale_pos_weight = 50` (PR-AUC 0.859 en CV y 0.824 en el test). Con el umbral de 0.713 elegido sobre el entrenamiento, **detecta 73 de los 95 fraudes** (recall 0.77) con solo **2 falsas alarmas** entre 56 651 transacciones legítimas (precisión 0.97). En el test las tres propuestas quedan prácticamente empatadas (PR-AUC de 0.823 a 0.824): el Stacking detecta un fraude más que XGBoost, pero con el doble de falsas alarmas, y es el más costoso de entrenar. Combinar modelos fuertes y parecidos no garantiza una mejora.
 
-**Stacking.** El Stacking de ensambles fue segundo en CV, pero en el test obtuvo el AP más bajo (0.679). Combinar modelos no garantiza mejoras cuando los modelos base ya son fuertes y parecidos. Además, cada ajuste tarda unos 285 s, lo que complica reentrenarlo con frecuencia.
-
-**Variables más importantes** para LightGBM: `V14`, `V4`, `V10`, `V19` y `V17`. Coinciden con las que separaban mejor las clases en el EDA.
-
-**Recomendación al negocio.** Bloquear automáticamente las transacciones por encima del umbral y, si se quiere recuperar parte de los 21 fraudes no detectados, enviar a revisión manual las que caen en una franja de riesgo intermedia. El umbral puede moverse según el costo real de un fraude frente a una falsa alarma. **Limitación:** los datos cubren solo dos días y la partición es aleatoria; en producción conviene validar con datos posteriores en el tiempo, porque los patrones de fraude cambian.
+**Recomendación al negocio.** Bloquear automáticamente las transacciones por encima del umbral, donde casi no hay falsas alarmas. Si se quiere recuperar parte de los 22 fraudes no detectados, enviar a revisión manual las que caen en una franja de riesgo intermedia: bajar el umbral sube el recall a costa de más falsas alarmas. **Limitaciones:** los datos cubren solo dos días y la partición es aleatoria, así que en producción conviene validar con datos posteriores en el tiempo, porque los patrones de fraude cambian. Además, el Random Forest y el Stacking se afinaron con 3 folds y XGBoost con 5, por lo que sus puntajes de validación cruzada no son del todo comparables.
 
 ```{=latex}
 \newpage
@@ -567,18 +530,17 @@ fig(C3, "finalscore.jpg")
 
 ```{r}
 tab(data.frame(
-  Caso = c("1", "1", "1", "2", "2", "2", "3", "3", "3", "3"),
+  Caso = c("1", "1", "1", "2", "2", "3", "3", "3", "3"),
   Aporte = c("Medidas leverage y conviction", "Comparación Apriori vs. FP-Growth",
              "Comparación con ratings_small y evaluación fuera de muestra",
-             "LightGBM", "Stacking de los mejores ensambles", "Elección del umbral con F2",
+             "XGBoost (con scale_pos_weight)", "Umbral de decisión con predicciones out-of-fold",
              "Objetivo en logaritmo (TransformedTargetRegressor)", "Codificación por tipo de variable y Yeo-Johnson",
              "Stacking de modelos regularizados", "Archivo para Kaggle"),
   Justificación = c("Medidas alternativas que mencionan los apuntes",
                     "Los apuntes presentan FP-Growth como alternativa eficiente",
                     "Responde la pregunta (c) con evidencia",
-                    "Ensamble moderno que mencionan los apuntes",
-                    "Stacking es algoritmo obligatorio; versión con modelos fuertes",
-                    "El undersampling infla las probabilidades",
+                    "Boosting moderno con regularización y balanceo nativo, sin filas sintéticas",
+                    "El corte en 0.5 supone costos iguales para ambos errores",
                     "Precio asimétrico; métrica de Kaggle",
                     "Box-Cox y variables mixtas están en los apuntes",
                     "Conecta regularización con Stacking",
@@ -589,5 +551,5 @@ tab(data.frame(
 # Anexo B: archivos y reproducibilidad
 
 - `modelos/caso1_peliculas/caso1_reglas_asociacion.ipynb`, `modelos/caso2_fraude/caso2_fraude.ipynb` y `modelos/caso3_viviendas/caso3_regularizacion.ipynb`: un notebook por caso, con todas las salidas.
-- Cada notebook guarda sus tablas y gráficos en `resultados/`; este informe y el resumen ejecutivo se generan a partir de ellos.
-- Los datos están en `data/` (uno por caso) y se descargaron de Kaggle. Todos los procesos aleatorios usan `random_state = 42`.
+- Los notebooks de los casos 1 y 3 guardan sus tablas y gráficos en `resultados/`; en el caso 2, las tablas y figuras de `resultados/` se tomaron de las salidas guardadas en su notebook. Este informe y el resumen ejecutivo se generan a partir de ellos.
+- Los datos están en `data/` (uno por caso) y se descargaron de Kaggle; el notebook del caso 2 los descarga directamente con `kagglehub`. Todos los procesos aleatorios usan `random_state = 42`.

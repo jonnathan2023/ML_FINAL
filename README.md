@@ -29,7 +29,7 @@
 | Caso | Algoritmo | Métrica principal | Modelo elegido | Resultado |
 |---|---|---|---|---|
 | 1. Recomendación de películas | Reglas de Asociación (Apriori) | Lift | Soporte 0.05, reglas de hasta 3 películas, confianza ≥ 0.5 | 1 760 reglas útiles; Lift máximo de 10.6 (*Kill Bill*); ninguna regla con Lift < 1 |
-| 2. Fraude con tarjetas | Ensamble y Stacking | Average Precision (PR-AUC) | LightGBM | AP de 0.786 en validación cruzada y 0.731 en el test; detecta 74 de 95 fraudes |
+| 2. Fraude con tarjetas | Ensamble y Stacking | Average Precision (PR-AUC) | XGBoost | AP de 0.859 en validación cruzada y 0.824 en el test; detecta 73 de 95 fraudes con 2 falsas alarmas |
 | 3. Precio de viviendas | Ridge, Lasso y Elastic Net | RMSE sobre log(precio) | Lasso | RMSE log de 0.126 en validación cruzada y 0.127 en el test; **0.12504 en Kaggle** |
 
 En los tres casos, todo lo que se estima con datos (imputación, escalado, balanceo, filtro de outliers) va dentro de un `Pipeline`, los hiperparámetros se eligen con `GridSearchCV` y el test se usa una sola vez. Los aportes que van más allá del código de clase están marcados con **[NUEVO]** en los notebooks.
@@ -81,6 +81,6 @@ python -m venv .venv
 pip install -r modelos/requirements.txt jupyter
 ```
 
-**2. Notebooks.** Abra cada notebook de `modelos/` con el kernel del entorno `.venv` y ejecútelo completo. Tiempos aproximados: caso 1, 5 minutos; caso 2, 25 minutos; caso 3, 20 minutos. Todos los procesos aleatorios usan `random_state = 42`.
+**2. Notebooks.** Abra cada notebook de `modelos/` con el kernel del entorno `.venv` y ejecútelo completo. Tiempos aproximados: caso 1, 5 minutos; caso 3, 20 minutos. El notebook del caso 2 descarga los datos directamente con `kagglehub` (requiere una cuenta de Kaggle configurada). Todos los procesos aleatorios usan `random_state = 42`.
 
 **3. Informe y resumen ejecutivo.** Abra `modelos/informe/informe.qmd` o `resumen_ejecutivo.qmd` en RStudio y pulse **Render**. Requiere R con los paquetes `readr`, `knitr` y `kableExtra`, y una instalación de LaTeX (por ejemplo, TinyTeX). Los documentos no reentrenan modelos: leen las tablas y gráficos de cada carpeta `resultados/`, así que compilan en menos de un minuto y se actualizan solos si se vuelve a ejecutar un notebook.
