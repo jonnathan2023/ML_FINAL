@@ -58,7 +58,7 @@ C1 <- "caso1_peliculas"; C2 <- "caso2_fraude"; C3 <- "caso3_viviendas"
 
 # Introducción
 
-Este informe presenta el desarrollo completo de la Evaluación Continua 2 del curso Máquinas de Aprendizaje. Se resuelven tres casos, cada uno con uno de los algoritmos obligatorios:
+Este informe presenta el desarrollo completo de la Evaluación Continua 2 del curso Machine Learning. Se resuelven tres casos, cada uno con uno de los algoritmos obligatorios:
 
 ```{r}
 tab(data.frame(

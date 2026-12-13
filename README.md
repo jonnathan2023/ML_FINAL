@@ -2,7 +2,7 @@
   <img src="expo/logo.png" alt="Escudo UNALM" width="140">
 </p>
 
-<h1 align="center">Evaluación Continua 2 · Máquinas de Aprendizaje</h1>
+<h1 align="center">Evaluación Continua 2 · Machine Learning</h1>
 
 <p align="center">
   <b>Reglas de asociación, detección de fraude y regresión regularizada</b><br>
@@ -17,8 +17,8 @@
 | Integrantes |
 |---|
 | Ccorahua Madera, Leonardo |
-| Encinas Álvarez, Miguel |
-| Fuente Bueno, Fiorella |
+| Encinas Álvarez, Miguel Ángel |
+| Fuentes Bueno, Fiorella |
 | Pedraza Laboriano, Jonnathan Jesús |
 | Pizarro de la Torre, Brisa |
 
