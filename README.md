@@ -28,9 +28,8 @@
 
 | Material | Enlace |
 |---|---|
-| Resumen ejecutivo (PDF, 4 páginas) | [`resumen_ejecutivo.pdf`](modelos/informe/resumen_ejecutivo.pdf) |
-| Presentación para la exposición | [Abrir en el navegador](https://jonnathan2023.github.io/ML_FINAL/expo/presentacion.html) · [archivo `presentacion.html`](expo/presentacion.html) |
-| Informe completo (PDF) | [`informe.pdf`](modelos/informe/informe.pdf) |
+| Resumen ejecutivo (PDF, 4 páginas) | [Abrir resumen ejecutivo](https://jonnathan2023.github.io/ML_FINAL/modelos/informe/resumen_ejecutivo.pdf) |
+| Presentación para la exposición | [Abrir presentación](https://jonnathan2023.github.io/ML_FINAL/expo/presentacion.html) |
 
 ## Resultados
 
