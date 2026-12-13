@@ -60,7 +60,7 @@ g3cv <- subset(cv3, modelo == G3); g3t <- subset(te3, modelo == G3)
 ols_cv <- subset(cv3, grepl("OLS", modelo)); ols_t <- subset(te3, grepl("OLS", modelo))
 ```
 
-**Enfoque común.** En los tres casos todo lo que se estima con datos (imputación, escalado, balanceo, filtro de outliers) va dentro de un `Pipeline` ajustado solo con el entrenamiento de cada fold, los hiperparámetros se buscan con `GridSearchCV` (5 folds) y el test (20 %) se usa una sola vez. El código parte de los notebooks de clase. **Código nuevo (dentro del 20 % permitido, marcado [NUEVO] en los notebooks):** en el caso 1, la poda previa por el principio Apriori (para procesar 26 millones de calificaciones), la comparación con `ratings_small` y una evaluación fuera de muestra como recomendador (para responder la pregunta c con evidencia); en el caso 2, XGBoost (boosting con regularización y balanceo nativo con `scale_pos_weight`, sin crear filas sintéticas) y el umbral de decisión con predicciones *out-of-fold* (el corte en 0.5 supone costos iguales para ambos errores); en el caso 3, el logaritmo del precio con `TransformedTargetRegressor` (precio asimétrico y métrica de Kaggle), el filtro de outliers solo al entrenar con `FunctionSampler` (evita *data leakage*) y un Stacking de los tres modelos regularizados.
+**Enfoque común.** En los tres casos todo lo que se estima con datos (imputación, escalado, balanceo, filtro de outliers) va dentro de un `Pipeline` ajustado solo con el entrenamiento de cada fold, los hiperparámetros se buscan con `GridSearchCV` (5 folds) y el test (20 %) se usa una sola vez. El código parte de los notebooks de clase. **Extensiones al código de clase:** en el caso 1, la poda previa por el principio Apriori (para procesar 26 millones de calificaciones), la comparación con `ratings_small` y una evaluación fuera de muestra como recomendador (para medir si las reglas bastan para recomendar); en el caso 2, XGBoost (boosting con regularización y balanceo nativo con `scale_pos_weight`, sin crear filas sintéticas) y el umbral de decisión con predicciones *out-of-fold* (el corte en 0.5 supone costos iguales para ambos errores); en el caso 3, el logaritmo del precio con `TransformedTargetRegressor` (precio asimétrico y métrica de Kaggle), el filtro de outliers solo al entrenar con `FunctionSampler` (evita *data leakage*) y un Stacking de los tres modelos regularizados.
 
 # Caso 1: Recomendación de películas con Reglas de Asociación
 
@@ -73,9 +73,9 @@ u <- head(utiles[, c("antecedents", "consequents", "support", "confidence", "lif
 tab(u, "Reglas con mayor Lift", nombres = c("Antecedente", "Consecuente", "Soporte", "Confianza", "Lift"))
 ```
 
-**Lift < 1 (b). No se encontró ninguna**, ni siquiera evaluando todas las reglas sin filtro de confianza y en todas las configuraciones; el mínimo es `r num(menor$lift[1])` (*`r menor$antecedents[1]`* → *`r menor$consequents[1]`*). Las películas frecuentes son todas populares y los usuarios activos califican bien muchas a la vez, por lo que cualquier par coincide más de lo esperado por azar. Un Lift < 1 implicaría **asociación negativa**: gustar de una película haría menos probable gustar de la otra (públicos distintos), y no convendría recomendarla a sus fans. Con la muestra pequeña `ratings_small` (671 usuarios) sí aparecen `r nrow(negs)` reglas así (por ejemplo, *`r negs$antecedents[1]`* → *`r negs$consequents[1]`*, Lift `r num(negs$lift[1])`), pero no se replican con los datos completos: eran ruido de muestra.
+**Lift < 1. No se encontró ninguna**, ni siquiera evaluando todas las reglas sin filtro de confianza y en todas las configuraciones; el mínimo es `r num(menor$lift[1])` (*`r menor$antecedents[1]`* → *`r menor$consequents[1]`*). Las películas frecuentes son todas populares y los usuarios activos califican bien muchas a la vez, por lo que cualquier par coincide más de lo esperado por azar. Un Lift < 1 implicaría **asociación negativa**: gustar de una película haría menos probable gustar de la otra (públicos distintos), y no convendría recomendarla a sus fans. Con la muestra pequeña `ratings_small` (671 usuarios) sí aparecen `r nrow(negs)` reglas así (por ejemplo, *`r negs$antecedents[1]`* → *`r negs$consequents[1]`*, Lift `r num(negs$lift[1])`), pero no se replican con los datos completos: eran ruido de muestra.
 
-**Conclusión (c): no bastan por sí solas para producción.** Fuera de muestra aportan señal (aciertan para el `r pct(ev_r$hit_rate)` de los usuarios, frente al `r pct(ev_p$hit_rate)` de recomendar lo más popular), pero el `r pct(100 - ev_r$cobertura)` de los usuarios no recibe ninguna recomendación y solo pueden recomendar `r ent(cb["recomendables"])` películas (`r pct(cb["pct"], 2)` del catálogo): ignoran la cola larga y tienen sesgo de popularidad. Además, no sirven para usuarios o películas nuevos (arranque en frío) y no consideran el orden ni la intensidad de las calificaciones. Conviene usarlas, por su interpretabilidad, como complemento de un sistema híbrido.
+**¿Bastan para producción? No por sí solas.** Fuera de muestra aportan señal (aciertan para el `r pct(ev_r$hit_rate)` de los usuarios, frente al `r pct(ev_p$hit_rate)` de recomendar lo más popular), pero el `r pct(100 - ev_r$cobertura)` de los usuarios no recibe ninguna recomendación y solo pueden recomendar `r ent(cb["recomendables"])` películas (`r pct(cb["pct"], 2)` del catálogo): ignoran la cola larga y tienen sesgo de popularidad. Además, no sirven para usuarios o películas nuevos (arranque en frío) y no consideran el orden ni la intensidad de las calificaciones. Conviene usarlas, por su interpretabilidad, como complemento de un sistema híbrido.
 
 ```{=latex}
 \newpage
@@ -83,18 +83,18 @@ tab(u, "Reglas con mayor Lift", nombres = c("Antecedente", "Consecuente", "Sopor
 
 # Caso 2: Detección de fraude con Ensamble y Stacking
 
-**Preprocesamiento (a).** 284 807 transacciones sin faltantes; se eliminaron 1 081 duplicadas antes de dividir. Solo el **0.17 %** son fraudes, por lo que el *accuracy* no sirve (99.83 % sin detectar ninguno). Los outliers **se conservaron**: el fraude *es* lo atípico, no son errores de registro y los ensambles de árboles no se distorsionan con valores extremos; `Time` y `Amount` se escalaron con RobustScaler (mediana e IQR) dentro del pipeline. El balanceo se trató como un hiperparámetro: se cruzaron 5 modelos con 7 estrategias en validación cruzada, y las que usan todos los datos (pesos de clase y SMOTE) superaron al *undersampling* por 0.06 a 0.09 puntos de PR-AUC en los modelos de árboles.
+**Preprocesamiento.** 284 807 transacciones sin faltantes; se eliminaron 1 081 duplicadas antes de dividir. Solo el **0.17 %** son fraudes, por lo que el *accuracy* no sirve (99.83 % sin detectar ninguno). Los outliers **se conservaron**: el fraude *es* lo atípico, no son errores de registro y los ensambles de árboles no se distorsionan con valores extremos; `Time` y `Amount` se escalaron con RobustScaler (mediana e IQR) dentro del pipeline. El balanceo se trató como un hiperparámetro: se cruzaron 5 modelos con 7 estrategias en validación cruzada, y las que usan todos los datos (pesos de clase y SMOTE) superaron al *undersampling* por 0.06 a 0.09 puntos de PR-AUC en los modelos de árboles.
 
 **Métrica.** **Average Precision (PR-AUC)**: se concentra en la clase fraude y no depende del umbral.
 
-**Modelos y búsqueda de hiperparámetros (b, c).** Se compararon primero los 12 clasificadores de clase más LightGBM y XGBoost. Con los mejores se construyeron 3 propuestas, una por familia de ensamble, afinadas con `GridSearchCV` y Average Precision como criterio:
+**Modelos y búsqueda de hiperparámetros.** Se compararon primero los 12 clasificadores de clase más LightGBM y XGBoost. Con los mejores se construyeron 3 propuestas, una por familia de ensamble, afinadas con `GridSearchCV` y Average Precision como criterio:
 
 ```{r}
 tab(prop2[, c("propuesta", "familia", "balanceo", "pr_auc_cv")], "Las 3 propuestas (validación cruzada)", digits = 3,
     nombres = c("Propuesta", "Familia", "Balanceo", "PR-AUC (CV)"))
 ```
 
-**Evaluación (d).**
+**Evaluación.**
 
 ```{r}
 t2 <- te2[, c("modelo", "umbral", "pr_auc", "recall", "precision", "f1", "TP", "FN", "FP")]
@@ -112,11 +112,11 @@ El ganador, elegido por validación cruzada, es **XGBoost** con `scale_pos_weigh
 
 # Caso 3: Precio de viviendas con Regresión Regularizada
 
-**Preprocesamiento (a).** 1 460 casas y 79 variables con fuerte multicolinealidad (por ejemplo, autos y área del garaje: 0.88). Según el diccionario, la mayoría de los `NA` significan "no tiene" y se codificaron como categoría con una regla fija; los faltantes reales (`LotFrontage`, revestimiento, etc.) se imputaron dentro del pipeline. Las casas de más de 4 000 pies² se excluyeron solo al entrenar. Comparando 48 combinaciones con validación cruzada, la mejor fue: **precio en logaritmo**, imputación MICE, **Yeo-Johnson** en numéricas y one-hot en categóricas.
+**Preprocesamiento.** Se separó primero un 20 % como test y se exploró solo el entrenamiento. 1 460 casas y 79 variables con fuerte multicolinealidad (por ejemplo, autos y área del garaje: 0.88). Según el diccionario, la mayoría de los `NA` significan "no tiene" y se codificaron como categoría con una regla fija; los faltantes reales (`LotFrontage`, revestimiento, etc.) se imputaron dentro del pipeline. Las casas de más de 4 000 pies² se excluyeron solo al entrenar. Comparando 48 combinaciones con validación cruzada, la mejor fue: **precio en logaritmo**, imputación MICE, **Yeo-Johnson** en numéricas y one-hot en categóricas.
 
 **Métrica.** **RMSE sobre el logaritmo del precio**: mide el error relativo (las casas caras no dominan) y es la métrica de Kaggle.
 
-**Modelos y búsqueda de hiperparámetros (b, c).** Grillas de clase con `GridSearchCV`: 100 valores de $\lambda$ para Ridge y Lasso, y 20 × 4 para Elastic Net.
+**Modelos y búsqueda de hiperparámetros.** Grillas de clase con `GridSearchCV`: 100 valores de $\lambda$ para Ridge y Lasso, y 20 × 4 para Elastic Net.
 
 ```{r}
 m <- merge(cv3[, c("modelo", "rmse_log", "rmse_log_sd", "mejores_parametros")],
@@ -128,7 +128,7 @@ tab(m, "Comparación de modelos (validación cruzada y test)", digits = 4,
     nombres = c("Modelo", "RMSE log (CV)", "sd", "RMSE log (test)", "MAE test ($)", "R2 test", "Variables usadas", "Hiperparámetros"))
 ```
 
-**Evaluación (d).** La regularización reduce el error frente a la regresión lineal (RMSE log de `r num(ols_cv$rmse_log)` a `r num(g3cv$rmse_log)` en CV y de `r num(ols_t$rmse_log)` a `r num(g3t$rmse_log)` en test) y estabiliza los coeficientes. Ridge, Lasso y Elastic Net empatan (diferencias ≈ 0.0003, frente a una desviación estándar de ≈ 0.03), por lo que se eligió **`r G3`**: menor error en CV y el más simple (91 de 311 columnas). En el test explica el `r pct(100 * g3t$r2, 0)` de la variabilidad, con un error absoluto medio de `r ent(g3t$mae)` dólares (error relativo mediano de `r pct(g3t[["error_relativo_mediano_%"]])`). El Stacking de los tres no aportó mejora.
+**Evaluación.** La regularización reduce el error frente a la regresión lineal (RMSE log de `r num(ols_cv$rmse_log)` a `r num(g3cv$rmse_log)` en CV y de `r num(ols_t$rmse_log)` a `r num(g3t$rmse_log)` en test) y estabiliza los coeficientes. Ridge, Lasso y Elastic Net empatan (diferencias ≈ 0.0003, frente a una desviación estándar de ≈ 0.03), por lo que se eligió **`r G3`**: menor error en CV y el más simple (91 de 311 columnas). En el test explica el `r pct(100 * g3t$r2, 0)` de la variabilidad, con un error absoluto medio de `r ent(g3t$mae)` dólares (error relativo mediano de `r pct(g3t[["error_relativo_mediano_%"]])`). El Stacking de los tres no aportó mejora.
 
 **Verificación en Kaggle.** Reentrenado con todo `train.csv`, el modelo obtuvo un puntaje de **0.12504** en Kaggle (RMSE log sobre las 1 459 casas de `test.csv`), en línea con la validación propia (`r num(g3cv$rmse_log, 4)` en CV y `r num(g3t$rmse_log, 4)` en el test): el modelo generaliza bien.
 

@@ -71,7 +71,7 @@ tab(data.frame(
 
 Cada caso tiene su propio notebook de Python en `modelos/<caso>/`, que contiene el proceso completo (análisis exploratorio, valores faltantes, outliers, pipeline, búsqueda de hiperparámetros, evaluación y conclusiones). Este informe resume y discute esos resultados.
 
-**Código base y aportes nuevos.** El código sigue los notebooks trabajados en clase (`Reglas de Asociacion`, `Ensamble y Stacking`, `Regularizacion`, `Balance de Clases`, `Imputacion`, `Metricas de Evaluacion`). Los aportes que van más allá, dentro del 20 % permitido, están marcados con **[NUEVO]** en los notebooks y se listan en el Anexo A.
+**Código base y aportes nuevos.** El código sigue los notebooks trabajados en clase (`Reglas de Asociacion`, `Ensamble y Stacking`, `Regularizacion`, `Balance de Clases`, `Imputacion`, `Metricas de Evaluacion`). Las extensiones a ese código se justifican en el notebook, en la sección donde aparecen, y se resumen en el Anexo A.
 
 # Metodología general
 
@@ -115,6 +115,8 @@ ev_r <- subset(ev1, modelo == "Reglas de asociación"); ev_p <- subset(ev1, mode
 
 **Problema.** Una plataforma de *streaming* quiere recomendar películas a partir del historial de sus usuarios, identificando películas que suelen ser calificadas positivamente por la misma persona. Se usa *The Movies Dataset* (Kaggle), con el archivo **completo `ratings.csv`**: 26 024 289 calificaciones de 270 896 usuarios sobre 45 115 películas. La muestra reducida `ratings_small.csv` (671 usuarios) se usa solo como comparación (sección 3.8).
 
+**Flujo.** Las reglas de asociación son un método no supervisado: no hay variable respuesta, así que no se necesita una partición para ajustar el modelo. El análisis sigue el orden de los datos de canasta: exploración y limpieza, filtrado de calificaciones altas para formar las transacciones, revisión de outliers sobre esas transacciones, minería con distintos umbrales e interpretación. Solo la evaluación como recomendador (sección 3.9) separa usuarios de entrenamiento y de prueba, porque ahí sí se mide una predicción.
+
 ## Análisis exploratorio
 
 ```{r}
@@ -125,30 +127,32 @@ fig(C1, "eda_distribuciones.png")
 
 - La matriz usuario × película es extremadamente dispersa (0.21 % de celdas con dato) y no hay pares usuario-película duplicados.
 - La popularidad tiene una **cola larga**: el 1 % de películas más populares concentra el 42.7 % de las calificaciones, y el 17 % de las películas tiene una sola. Solo las películas populares podrán superar un soporte mínimo razonable.
-- El 49.9 % de las calificaciones es de 4 o más. La escala va de 0.5 a 5 en pasos de 0.5, por lo que "4 o 5 estrellas" admite dos lecturas (sección 3.4).
+- El 49.9 % de las calificaciones es de 4 o más. La escala va de 0.5 a 5 en pasos de 0.5, por lo que "4 o 5 estrellas" admite dos lecturas (sección 3.3).
 
 ## Valores faltantes
 
 `ratings` no tiene faltantes. Los faltantes aparecen al unir el **título** de cada película (vía `links.csv` → `movies_metadata.csv`): 377 de las 45 115 películas calificadas no tienen título (0.16 % de las calificaciones). Se conservan con la etiqueta `movieId=<id>`, porque eliminarlas dejaría transacciones incompletas y alteraría el soporte de las demás reglas; el título solo sirve para leerlas. Los 3 registros con `id` mal formado en `movies_metadata` se descartan.
 
-## Outliers
-
-El outlier relevante en este caso es el **usuario con una cantidad atípica de películas** (transacciones muy largas). Con la regla del IQR, el límite superior es de `r ent(o1["limite_superior"])` películas bien calificadas: `r ent(o1["usuarios_atipicos"])` usuarios (`r pct(100 * o1["usuarios_atipicos"] / o1["usuarios_total"])`) lo superan y concentran el `r pct(o1["pct_calificaciones_atipicos"])` de las calificaciones altas.
-
-**Decisión: se conservan.** Son clientes reales, no errores de registro, y son quienes más información aportan sobre gustos combinados. Sin ellos, las películas frecuentes (soporte $\geq 0.05$) bajan de `r ent(o1["items_frec_con"])` a `r ent(o1["items_frec_sin"])`: se perderían más de la mitad de los ítems sin corregir ningún error.
-
-## Filtrado de calificaciones altas (rúbrica a)
+## Filtrado de calificaciones altas y transacciones
 
 ```{r}
 tab(filtros, "Comparación de las dos lecturas del filtro", digits = 0,
     nombres = c("Filtro", "Calificaciones", "Usuarios", "Películas", "Películas por usuario (mediana)"))
 ```
 
-Se elige **`rating >= 4`** (incluye 4.5, que es una calificación alta entre 4 y 5). La lectura literal pierde el `r pct(100 * (1 - fB$calificaciones / fA$calificaciones), 0)` de las calificaciones altas y produce diez veces menos reglas (`r ent(g_B[["reglas (conf>=0.05)"]])` frente a `r ent(g_sel[["reglas (conf>=0.05)"]])`), sin ninguna ventaja. Cada usuario es una **transacción** y sus películas bien calificadas son los ítems.
+Se elige **`rating >= 4`** (incluye 4.5, que es una calificación alta entre 4 y 5). La lectura literal pierde el `r pct(100 * (1 - fB$calificaciones / fA$calificaciones), 0)` de las calificaciones altas y produce diez veces menos reglas (`r ent(g_B[["reglas (conf>=0.05)"]])` frente a `r ent(g_sel[["reglas (conf>=0.05)"]])`), sin ninguna ventaja. Cada usuario es una **transacción** y sus películas bien calificadas son los ítems. El filtrado va antes que la revisión de outliers porque define qué es una transacción: todo lo que sigue se mide sobre ellas.
+
+## Outliers
+
+Sobre esas transacciones, el outlier relevante es el **usuario con una cantidad atípica de películas** (canastas muy largas). Con la regla del IQR, el límite superior es de `r ent(o1["limite_superior"])` películas bien calificadas: `r ent(o1["usuarios_atipicos"])` usuarios (`r pct(100 * o1["usuarios_atipicos"] / o1["usuarios_total"])`) lo superan y concentran el `r pct(o1["pct_calificaciones_atipicos"])` de las calificaciones altas.
+
+**Decisión: se conservan.** Son clientes reales, no errores de registro, y son quienes más información aportan sobre gustos combinados. Sin ellos, las películas frecuentes (soporte $\geq 0.05$) bajan de `r ent(o1["items_frec_con"])` a `r ent(o1["items_frec_sin"])`: se perderían más de la mitad de los ítems sin corregir ningún error.
+
+**¿Por qué basta un criterio univariado?** En este caso el análisis de outliers importa poco. Apriori trabaja con datos binarios (a cada usuario le gustó o no cada película), así que no hay distancias ni coeficientes que un valor extremo pueda distorsionar. Los criterios multivariados (Mahalanobis, Isolation Forest, LOF) necesitan variables continuas; aquí el espacio sería una matriz binaria de miles de películas con una densidad de 0,21 %, donde un usuario "aislado" solo tiene gustos poco comunes y no es un error. Las calificaciones solo toman valores de 0,5 a 5 y no hay pares duplicados, de modo que no existen valores imposibles. El único efecto posible es el de los usuarios con canastas muy grandes, que inflan el soporte; eso depende de una sola variable por usuario y por eso se revisa con el IQR. En el otro extremo, el soporte mínimo de 5 % ya descarta las películas con muy pocas calificaciones.
+
+## Búsqueda de umbrales y reglas obtenidas
 
 **Codificación con 265 000 transacciones.** Con `TransactionEncoder` la matriz tendría 265 000 usuarios × 32 000 películas (unos 11 GB). Se aplicó el **principio Apriori** (antimonotonía): una película con soporte menor al mínimo no puede estar en ningún conjunto frecuente, así que se elimina antes de codificar. Los resultados son idénticos; en el notebook se verifica que, en una muestra, la matriz es exactamente la misma que la de `TransactionEncoder`. Para minar se usó `apriori` con `low_memory = True`, que evalúa los candidatos de a uno y no carga en memoria una matriz de candidatos × usuarios.
-
-## Búsqueda de umbrales y reglas obtenidas (rúbrica b)
 
 Se compararon `min_support` $\in\{0.03, 0.05, 0.08, 0.10\}$, `max_len` $\in\{2,3\}$ y ambos filtros:
 
@@ -170,7 +174,7 @@ tab(u[, c("antecedents", "consequents", "support", "confidence", "lift", "convic
     "Reglas con mayor Lift", nombres = c("Antecedente", "Consecuente", "Soporte", "Confianza", "Lift", "Conviction"))
 ```
 
-Las reglas más fuertes son **sagas y secuelas** (*Kill Bill*, *Alien*, *Terminator*, *El Padrino*, *Indiana Jones*): quien disfruta una parte suele disfrutar la otra. Las reglas más fiables también lo confirman: quien calificó bien *El Padrino II* y otro clásico califica bien *El Padrino* con un 95 % de confianza. Se reportan además *leverage* y *conviction*, medidas alternativas que mencionan los apuntes **[NUEVO]**.
+Las reglas más fuertes son **sagas y secuelas** (*Kill Bill*, *Alien*, *Terminator*, *El Padrino*, *Indiana Jones*): quien disfruta una parte suele disfrutar la otra. Las reglas más fiables también lo confirman: quien calificó bien *El Padrino II* y otro clásico califica bien *El Padrino* con un 95 % de confianza. Se reportan además *leverage* y *conviction*, medidas alternativas que mencionan los apuntes.
 
 ```{r}
 #| fig-cap: "Reglas según soporte y confianza, coloreadas por Lift"
@@ -179,7 +183,7 @@ Las reglas más fuertes son **sagas y secuelas** (*Kill Bill*, *Alien*, *Termina
 fig(C1, "reglas_soporte_confianza.png")
 ```
 
-## ¿Hay reglas con Lift < 1? (rúbrica b)
+## ¿Hay reglas con Lift < 1?
 
 $$\text{Lift}(X\rightarrow Y)=\frac{P(Y\mid X)}{P(Y)} < 1 \quad\Longleftrightarrow\quad P(Y\mid X) < P(Y)$$
 
@@ -206,9 +210,9 @@ tab(conf, "Efecto del umbral de confianza", digits = 3,
     nombres = c("min_confidence", "Reglas", "Lift promedio", "Reglas Lift < 1", "Películas recomendables"))
 ```
 
-**Apriori frente a FP-Growth [NUEVO].** Ambos encuentran exactamente los mismos conjuntos frecuentes en los tres soportes probados. En el dataset completo, Apriori con `low_memory = True` fue unas 10 veces más rápido en esta implementación (`r num(alg$segundos[1], 1)` s frente a `r num(alg$segundos[2], 1)` s con soporte 0.05).
+**Apriori frente a FP-Growth.** Ambos encuentran exactamente los mismos conjuntos frecuentes en los tres soportes probados. En el dataset completo, Apriori con `low_memory = True` fue unas 10 veces más rápido en esta implementación (`r num(alg$segundos[1], 1)` s frente a `r num(alg$segundos[2], 1)` s con soporte 0.05).
 
-## Comparación con la muestra pequeña `ratings_small` [NUEVO]
+## Comparación con la muestra pequeña `ratings_small`
 
 Se repitió el análisis con `ratings_small.csv` (671 usuarios), exactamente con el código de clase (`TransactionEncoder` → `apriori` → `association_rules`) y la misma configuración:
 
@@ -229,9 +233,9 @@ tab(c1, "Reglas con Lift < 1 de ratings\\_small y su Lift en el dataset completo
 - Las mejores reglas de la muestra (*Harry Potter*, *Bourne*) tampoco se generalizan; solo *Kill Bill 1* ↔ *Kill Bill 2* se confirma y se fortalece (Lift de 8.29 a 10.58).
 - La muestra pequeña infla el número de reglas (45 032 frente a 4 580), porque el 5 % de 671 usuarios son solo 34 personas. Por eso el análisis principal se hizo con el dataset completo.
 
-## Evaluación como recomendador [NUEVO]
+## Evaluación como recomendador
 
-Para responder la pregunta (c) con evidencia, se simuló el uso en producción **sin *data leakage***: las reglas se minaron solo con el 80 % de los usuarios; a cada usuario de una muestra de 10 000 del 20 % restante se le ocultó un 20 % de sus películas favoritas y se le recomendaron 10 (consecuentes de las reglas que activa, ordenados por Lift). Se comparó con un **modelo base** que recomienda las 10 películas más populares que el usuario no ha visto.
+Para saber si las reglas sirven en la práctica, se simuló el uso en producción **sin *data leakage***: las reglas se minaron solo con el 80 % de los usuarios; a cada usuario de una muestra de 10 000 del 20 % restante se le ocultó un 20 % de sus películas favoritas y se le recomendaron 10 (consecuentes de las reglas que activa, ordenados por Lift). Se comparó con un **modelo base** que recomienda las 10 películas más populares que el usuario no ha visto.
 
 ```{r}
 e <- ev1; names(e) <- c("Modelo", "Usuarios", "Cobertura (%)", "Hit rate (%)", "Precisión@10", "Películas distintas")
@@ -242,7 +246,7 @@ tab(e, "Evaluación fuera de muestra (usuarios de prueba con al menos 5 películ
 
 - **Reglas:** con soporte 0.05 se obtienen `r ent(nrow(utiles))` reglas útiles, lideradas por sagas y secuelas.
 - **Lift < 1:** no hay ninguna en el dataset completo; indicaría asociación negativa (públicos distintos). Las de la muestra pequeña eran ruido.
-- **¿Bastan para producción? No por sí solas** (rúbrica c):
+- **¿Bastan para un recomendador en producción? No por sí solas:**
   1. **Aportan señal, pero limitada:** *hit rate* de `r pct(ev_r[["hit_rate"]])` frente a `r pct(ev_p[["hit_rate"]])` de la popularidad (precisión@10 de `r num(ev_r[["precision_at_10"]])` frente a `r num(ev_p[["precision_at_10"]])`).
   2. **Cobertura muy baja:** el `r pct(100 - ev_r[["cobertura"]])` de los usuarios no recibe ninguna recomendación, y solo pueden recomendar `r ent(cb["recomendables"])` películas (`r pct(cb["pct"], 2)` del catálogo con calificaciones altas): ignoran la **cola larga**.
   3. **Sesgo de popularidad:** todas las películas recomendables son grandes clásicos, con incluso menos títulos distintos que la popularidad (`r ev_r[["peliculas_distintas_recomendadas"]]` frente a `r ev_p[["peliculas_distintas_recomendadas"]]`).
@@ -266,7 +270,7 @@ te2    <- lee(C2, "evaluacion_test.csv")
 
 **Problema.** Una entidad financiera necesita identificar en tiempo real si una transacción con tarjeta es fraudulenta, para bloquearla. El dataset (Kaggle, `mlg-ulb/creditcardfraud`) tiene 284 807 transacciones de septiembre de 2013: `V1` a `V28` son componentes principales (anonimizadas por confidencialidad), y `Time` y `Amount` están en escala original.
 
-## Preprocesamiento (rúbrica a)
+## Preprocesamiento
 
 - **Faltantes:** no hay, así que no se requiere imputación.
 - **Duplicados:** hay 1 081 filas duplicadas, que se eliminan **antes** de separar train y test (una transacción repetida en ambos conjuntos haría que el modelo se evalúe con datos que ya vio). Quedan 283 726 transacciones y 473 fraudes (0.167 %).
@@ -310,12 +314,12 @@ tab(bal2, "PR-AUC en validación cruzada por modelo y estrategia de balanceo", d
 - **XGBoost y Random Forest** son los más fuertes y estables (0.83 a 0.85 con casi cualquier balanceo que use todos los datos).
 - La regresión logística casi no cambia con el balanceo (≈ 0.75): un modelo lineal no aprovecha tanto los datos extra.
 
-## Modelos y búsqueda de hiperparámetros (rúbrica b y c)
+## Modelos y búsqueda de hiperparámetros
 
 Con esa evidencia se construyeron **3 propuestas**, una por familia de ensamble, cada una con `GridSearchCV` y Average Precision como criterio:
 
 1. **Random Forest + SMOTE 0.1** (ensamble homogéneo, *bagging*), donde obtuvo su mejor F1. Grilla sobre `max_depth`, `min_samples_leaf` y `n_estimators`.
-2. **XGBoost** (ensamble homogéneo, *boosting*) **[NUEVO]**, que balancea con su parámetro `scale_pos_weight` sin crear filas sintéticas. Grilla sobre `max_depth`, `learning_rate` y `scale_pos_weight` en {10, 50, ≈ 600}.
+2. **XGBoost** (ensamble homogéneo, *boosting*), que balancea con su parámetro `scale_pos_weight` sin crear filas sintéticas. Grilla sobre `max_depth`, `learning_rate` y `scale_pos_weight` en {10, 50, ≈ 600}.
 3. **Stacking** (ensamble heterogéneo) de XGBoost, Random Forest y una red neuronal MLP, con regresión logística como meta-modelo. Grilla sobre la regularización `C` del meta-modelo.
 
 ```{r}
@@ -331,7 +335,7 @@ El **ganador se elige por validación cruzada**, sin mirar el test: **XGBoost** 
 
 El corte por defecto en 0.5 supone costos iguales para ambos errores. Para el ganador se buscó el umbral que maximiza F1 con **predicciones *out-of-fold* del entrenamiento** (`cross_val_predict`, 5 folds), sin tocar el test: el umbral óptimo es **0.713**.
 
-## Evaluación final en el test (rúbrica d)
+## Evaluación final en el test
 
 ```{r}
 tab(te2, "Desempeño en el test (95 fraudes entre 56 746 transacciones)", digits = 3,
@@ -384,7 +388,9 @@ ols_cv <- subset(cv3, grepl("OLS", modelo)); ols_t <- subset(te3, grepl("OLS", m
 
 **Problema.** Una inmobiliaria quiere estimar el precio de venta (`SalePrice`) con 79 variables de la vivienda, muchas altamente correlacionadas entre sí. Se usa *House Prices* (Kaggle): `train.csv` (1 460 casas con precio) y `test.csv` (1 459 casas sin precio, usado solo para la verificación en Kaggle).
 
-## Análisis exploratorio
+**Partición primero.** Antes de explorar los datos se separó un 20 % de `train.csv` como test final (292 casas, `random_state = 42`). El análisis exploratorio, la revisión de faltantes y outliers, y la validación cruzada usan solo las 1 168 casas de entrenamiento, para que ninguna decisión se tome mirando las casas con las que se evalúa el modelo.
+
+## Análisis exploratorio (solo entrenamiento)
 
 ```{r}
 #| fig-cap: "Precio de venta en dólares y en logaritmo"
@@ -393,7 +399,7 @@ ols_cv <- subset(cv3, grepl("OLS", modelo)); ols_t <- subset(te3, grepl("OLS", m
 fig(C3, "eda_saleprice.png")
 ```
 
-- El precio tiene asimetría positiva (1.88); con el logaritmo queda casi simétrico (0.12) y los errores pasan a ser **relativos**.
+- El precio tiene asimetría positiva (1.74 en el entrenamiento); con el logaritmo queda casi simétrico (0.12) y los errores pasan a ser **relativos**.
 - Hay 36 variables numéricas y 43 categóricas. La **multicolinealidad** es fuerte:
 
 ```{r}
@@ -407,11 +413,11 @@ Con estas correlaciones, $X^TX$ es casi singular y los coeficientes de mínimos 
 
 Según el diccionario (`data_description.txt`), en muchas columnas `NA` **no es un dato perdido** sino una categoría ("no tiene sótano", "no tiene piscina"). Además, pandas convierte por defecto la palabra `None` de `MasVnrType` (sin revestimiento) en vacío, por lo que se leyó indicando que solo `NA` es faltante. Se distinguieron dos tipos:
 
-- **Estructurales** (Alley, Bsmt\*, Fireplace\*, Garage\*, Pool\*, Fence, MiscFeature): categoría "Ninguno"; áreas y conteos de sótano y garaje = 0; `GarageYrBlt` = `YearBuilt`. Es una regla fija por fila, que no aprende de otras observaciones, así que aplicarla antes de dividir no genera *data leakage*.
-- **Reales:** se imputan **dentro del pipeline** (mediana o MICE en numéricas, moda en categóricas):
+- **Estructurales** (Alley, Bsmt\*, Fireplace\*, Garage\*, Pool\*, Fence, MiscFeature): categoría "Ninguno"; áreas y conteos de sótano y garaje = 0; `GarageYrBlt` = `YearBuilt`. Es una regla fija por fila, que no aprende de otras observaciones, así que se aplica igual al entrenamiento, al test y a `test.csv` sin *data leakage*. Igualar `GarageYrBlt` al año de la casa evita inventar una antigüedad, y la ausencia del garaje ya queda registrada en `GarageType`.
+- **Reales:** se imputan **dentro del pipeline**, así que en cada fold se estiman solo con las casas de entrenamiento. El principal es `LotFrontage` (frente del lote, 18.6 % de faltantes), que está relacionado con el área del lote (correlación de 0.61 con su raíz) y varía mucho entre barrios (medianas de 21 a 92 pies): por eso se comparó la mediana con MICE, que estima cada faltante con una regresión sobre las demás variables. `MasVnrType` y `MasVnrArea` faltan en las mismas 6 casas y se imputan con la moda (sin revestimiento) y la imputación numérica; las demás categóricas, con la moda:
 
 ```{r}
-names(falt) <- c("Variable", "Faltantes en train.csv", "Faltantes en test.csv")
+names(falt) <- c("Variable", "Faltantes en entrenamiento", "Faltantes en test.csv")
 tab(falt, "Faltantes reales que se imputan dentro del pipeline", digits = 0)
 ```
 
@@ -426,13 +432,13 @@ También se eliminaron `Id` (no informa) y `Utilities` (todas las casas menos un
 fig(C3, "outliers_grlivarea.png")
 ```
 
-Dos casas enormes (más de 4 500 pies²) se vendieron a precio bajo con `SaleCondition = Partial` (obra no terminada): son puntos de **alto leverage e influencia**, que pueden torcer la recta de regresión. El autor del dataset recomienda excluir las casas de más de 4 000 pies². En lugar de eliminarlas a mano, se probó **con y sin** ese filtro, aplicado **solo a las filas de entrenamiento de cada fold** (paso `FunctionSampler`); la validación y el test conservan todas las casas.
+En el entrenamiento hay tres casas de más de 4 000 pies². Una es una mansión real (745 000 dólares), pero dos se vendieron a precio bajo con `SaleCondition = Partial` (obra no terminada): son puntos de **alto leverage e influencia**, que pueden torcer la recta de regresión. El autor del dataset recomienda excluir las casas de más de 4 000 pies². En lugar de eliminarlas a mano, se probó **con y sin** ese filtro, aplicado **solo a las filas de entrenamiento de cada fold** (paso `FunctionSampler`); la validación y el test conservan todas las casas.
 
 ## Pipeline y métrica
 
 $$\fbox{Filtro de outliers (solo al entrenar)}\rightarrow\fbox{ColumnTransformer}\rightarrow\fbox{Modelo}$$
 
-El `ColumnTransformer` trata cada tipo de variable por separado: numéricas (imputación → escalado), 14 ordinales de calidad (moda → ordinal o one-hot) y nominales (moda → one-hot). El objetivo puede modelarse en logaritmo con `TransformedTargetRegressor` **[NUEVO]**, que devuelve las predicciones en dólares.
+El `ColumnTransformer` trata cada tipo de variable por separado: numéricas (imputación → escalado), 14 ordinales de calidad (moda → ordinal o one-hot) y nominales (moda → one-hot). El objetivo puede modelarse en logaritmo con `TransformedTargetRegressor`, que devuelve las predicciones en dólares.
 
 **Métrica principal: RMSE sobre $\log(1+\text{SalePrice})$.** Los apuntes eligen $\lambda$ minimizando el error cuadrático en validación; el RMSE sobre el logaritmo mide el error **relativo** (un error de 20 000 dólares es grave en una casa de 100 000, pero menor en una de 500 000), y es exactamente la métrica de Kaggle, lo que permite contrastar el resultado (sección 5.8). Se reportan también RMSE y MAE en dólares y $R^2$.
 
@@ -450,11 +456,11 @@ tab(p, "Mejores combinaciones de preprocesamiento (Ridge, 5-fold)", digits = 4,
 - **Yeo-Johnson:** las 8 mejores combinaciones lo usan. Con Standard o Robust, variables muy asimétricas como `LotArea` generan predicciones extremas en algunos folds ($R^2$ en dólares de hasta 0.27). Yeo-Johnson es la versión de Box-Cox que admite ceros.
 - **Ordinales en one-hot:** algo mejor que la codificación ordinal (0.1264 frente a 0.1280), que supone distancias iguales entre niveles.
 - **MICE frente a mediana:** empate práctico (0.1264 frente a 0.1266); solo `LotFrontage` tiene muchos faltantes.
-- **Filtro de outliers:** mejora un poco la métrica principal (0.1264 frente a 0.1271). En dólares ocurre lo contrario, porque dos de esas casas son mansiones reales (745 000 y 755 000 dólares) que el modelo, entrenado sin ellas, subestima al validar.
+- **Filtro de outliers:** mejora un poco la métrica principal (0.1264 frente a 0.1271). En dólares ocurre lo contrario, porque una de esas casas es una mansión real (745 000 dólares) que el modelo, entrenado sin ella, subestima al validar.
 
-## Etapa B: Ridge, Lasso y Elastic Net (rúbrica b y c)
+## Etapa B: Ridge, Lasso y Elastic Net
 
-Con el preprocesamiento elegido, cada modelo usó la grilla del código de clase con `GridSearchCV` (5 folds): Ridge y Lasso con 100 valores de $\lambda$, y Elastic Net con 20 valores de $\lambda$ × 4 valores de `l1_ratio`. La regresión lineal sin penalización es el modelo base, y se probó además un **Stacking de los tres regularizados [NUEVO]**.
+Con el preprocesamiento elegido, cada modelo usó la grilla del código de clase con `GridSearchCV` (5 folds): Ridge y Lasso con 100 valores de $\lambda$, y Elastic Net con 20 valores de $\lambda$ × 4 valores de `l1_ratio`. La regresión lineal sin penalización es el modelo base, y se probó además un **Stacking de los tres regularizados**.
 
 ```{r}
 c3 <- cv3[, c("modelo", "rmse_log", "rmse_log_sd", "rmse", "mae", "r2", "mejores_parametros")]
@@ -496,7 +502,7 @@ fig(C3, "real_vs_predicho_test.png")
 
 En el test, `r G3` obtiene un RMSE log de `r num(g3t$rmse_log, 4)`, muy cercano al de validación cruzada (`r num(g3cv$rmse_log, 4)`): la validación no fue optimista. Explica el `r pct(100 * g3t$r2, 0)` de la variabilidad del precio, con un error absoluto medio de `r ent(g3t$mae)` dólares y un error relativo mediano de `r pct(g3t[["error_relativo_mediano_%"]])`. El orden entre los regularizados cambia ligeramente en el test, lo que confirma el empate; la elección no se cambia porque el test no se usa para elegir.
 
-## Verificación en Kaggle [NUEVO]
+## Verificación en Kaggle
 
 El modelo elegido se reentrenó con todo `train.csv` y predijo las 1 459 casas de `test.csv`. Kaggle calcula la misma métrica (RMSE sobre el logaritmo del precio) con los precios reales, que solo la competencia conoce.
 
@@ -511,7 +517,7 @@ fig(C3, "finalscore.jpg")
 
 ## Conclusiones del caso 3
 
-- **Preprocesamiento:** distinguir los `NA` estructurales de los faltantes reales, modelar el logaritmo del precio, aplicar Yeo-Johnson y usar one-hot fueron las decisiones que más mejoraron el error; todas se eligieron con validación cruzada dentro del pipeline.
+- **Preprocesamiento:** separar primero el test y explorar solo el entrenamiento; distinguir los `NA` estructurales de los faltantes reales, modelar el logaritmo del precio, aplicar Yeo-Johnson y usar one-hot fueron las decisiones que más mejoraron el error; todas se eligieron con validación cruzada dentro del pipeline.
 - **Regularización:** frente a la regresión lineal, reduce el RMSE log de `r num(ols_cv$rmse_log)` a `r num(g3cv$rmse_log)` en CV y de `r num(ols_t$rmse_log)` a `r num(g3t$rmse_log)` en el test, y estabiliza los coeficientes.
 - **Modelo final: `r G3`**, empatado en error con Ridge y Elastic Net pero más simple. En Kaggle obtuvo **0.12504**, en línea con la validación propia. Las variables con más peso son el área habitable, la calidad general, el año de construcción y el barrio.
 
@@ -526,7 +532,7 @@ fig(C3, "finalscore.jpg")
 3. **Los outliers no siempre se eliminan:** en fraude son la señal, en películas son clientes reales y en viviendas se trataron solo al entrenar.
 4. **Las diferencias pequeñas no son concluyentes:** en los casos 2 y 3 varios modelos quedaron dentro de una desviación estándar; ante un empate se prefirió el modelo más simple o el más estable.
 
-# Anexo A: aportes nuevos (dentro del 20 %)
+# Anexo A: extensiones al código de clase
 
 ```{r}
 tab(data.frame(
@@ -538,14 +544,14 @@ tab(data.frame(
              "Stacking de modelos regularizados", "Archivo para Kaggle"),
   Justificación = c("Medidas alternativas que mencionan los apuntes",
                     "Los apuntes presentan FP-Growth como alternativa eficiente",
-                    "Responde la pregunta (c) con evidencia",
+                    "Mide con evidencia si las reglas bastan para recomendar",
                     "Boosting moderno con regularización y balanceo nativo, sin filas sintéticas",
                     "El corte en 0.5 supone costos iguales para ambos errores",
                     "Precio asimétrico; métrica de Kaggle",
                     "Box-Cox y variables mixtas están en los apuntes",
                     "Conecta regularización con Stacking",
                     "Verificación externa del resultado")),
-  "Aportes nuevos y su justificación")
+  "Extensiones al código de clase y su justificación")
 ```
 
 # Anexo B: archivos y reproducibilidad

@@ -1,7 +1,7 @@
 ,train_n,test_n
-LotFrontage,259,227
-MasVnrType,8,16
-MasVnrArea,8,15
+LotFrontage,217,227
+MasVnrType,6,16
+MasVnrArea,6,15
 Electrical,1,0
 Exterior2nd,0,1
 Exterior1st,0,1

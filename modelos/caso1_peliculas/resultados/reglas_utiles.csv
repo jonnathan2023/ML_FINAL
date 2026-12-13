@@ -8,8 +8,8 @@ The Terminator (1984),Terminator 2: Judgment Day (1991) + The Empire Strikes Bac
 GoodFellas (1990) + The Godfather (1972),The Godfather: Part II (1974),0.0529,0.7613,6.7802,0.0451,3.7194
 Indiana Jones and the Last Crusade (1989),Raiders of the Lost Ark (1981) + Return of the Jedi (1983),0.0606,0.576,6.4907,0.0512,2.1494
 Raiders of the Lost Ark (1981) + Return of the Jedi (1983),Indiana Jones and the Last Crusade (1989),0.0606,0.6826,6.4907,0.0512,2.8196
-The Terminator (1984),Star Wars (1977) + Terminator 2: Judgment Day (1991),0.0524,0.5235,6.4437,0.0443,1.9282
 Star Wars (1977) + Terminator 2: Judgment Day (1991),The Terminator (1984),0.0524,0.6449,6.4437,0.0443,2.5344
+The Terminator (1984),Star Wars (1977) + Terminator 2: Judgment Day (1991),0.0524,0.5235,6.4437,0.0443,1.9282
 Back to the Future (1985) + Raiders of the Lost Ark (1981),Indiana Jones and the Last Crusade (1989),0.0521,0.6689,6.3605,0.0439,2.703
 The Dark Knight (2008) + The Lord of the Rings: The Two Towers (2002),The Lord of the Rings: The Return of the King (2003),0.0525,0.9235,6.3083,0.0442,11.1649
 Terminator 2: Judgment Day (1991) + The Matrix (1999),The Terminator (1984),0.0531,0.6223,6.2174,0.0446,2.3824
@@ -44,8 +44,8 @@ The Godfather (1972) + The Usual Suspects (1995),The Godfather: Part II (1974),0
 The Lord of the Rings: The Two Towers (2002) + The Shawshank Redemption (1994),The Lord of the Rings: The Return of the King (2003),0.0707,0.8658,5.9138,0.0588,6.3601
 The Lord of the Rings: The Two Towers (2002) + The Matrix (1999),The Lord of the Rings: The Return of the King (2003),0.0817,0.8655,5.9115,0.0679,6.3444
 The Lord of the Rings: The Return of the King (2003),The Lord of the Rings: The Two Towers (2002) + The Matrix (1999),0.0817,0.5579,5.9115,0.0679,2.0486
-Indiana Jones and the Last Crusade (1989),Raiders of the Lost Ark (1981) + The Empire Strikes Back (1980),0.0681,0.6478,5.8931,0.0566,2.5269
 Raiders of the Lost Ark (1981) + The Empire Strikes Back (1980),Indiana Jones and the Last Crusade (1989),0.0681,0.6198,5.8931,0.0566,2.3535
+Indiana Jones and the Last Crusade (1989),Raiders of the Lost Ark (1981) + The Empire Strikes Back (1980),0.0681,0.6478,5.8931,0.0566,2.5269
 The Godfather: Part II (1974),Pulp Fiction (1994) + The Godfather (1972),0.065,0.5786,5.8903,0.0539,2.1399
 Pulp Fiction (1994) + The Godfather (1972),The Godfather: Part II (1974),0.065,0.6614,5.8903,0.0539,2.6218
 Fight Club (1999) + The Lord of the Rings: The Return of the King (2003),The Lord of the Rings: The Two Towers (2002),0.0642,0.8528,5.8848,0.0533,5.8109
@@ -99,12 +99,12 @@ Fight Club (1999) + The Lord of the Rings: The Fellowship of the Ring (2001),The
 Star Wars (1977) + The Lord of the Rings: The Return of the King (2003),The Lord of the Rings: The Fellowship of the Ring (2001),0.0691,0.898,5.5855,0.0567,8.2257
 Raiders of the Lost Ark (1981) + The Lord of the Rings: The Return of the King (2003),The Lord of the Rings: The Fellowship of the Ring (2001),0.0583,0.8975,5.5826,0.0479,8.1883
 Gladiator (2000) + The Lord of the Rings: The Fellowship of the Ring (2001),The Lord of the Rings: The Return of the King (2003),0.0523,0.8152,5.5684,0.0429,4.6196
-The Lord of the Rings: The Two Towers (2002),The Lord of the Rings: The Fellowship of the Ring (2001) + The Shawshank Redemption (1994),0.0736,0.5076,5.565,0.0603,1.8458
 The Lord of the Rings: The Fellowship of the Ring (2001) + The Shawshank Redemption (1994),The Lord of the Rings: The Two Towers (2002),0.0736,0.8065,5.565,0.0603,4.4188
+The Lord of the Rings: The Two Towers (2002),The Lord of the Rings: The Fellowship of the Ring (2001) + The Shawshank Redemption (1994),0.0736,0.5076,5.565,0.0603,1.8458
 Pulp Fiction (1994) + The Lord of the Rings: The Fellowship of the Ring (2001),The Lord of the Rings: The Two Towers (2002),0.0635,0.8059,5.5606,0.0521,4.4043
 The Lord of the Rings: The Fellowship of the Ring (2001) + The Silence of the Lambs (1991),The Lord of the Rings: The Two Towers (2002),0.0563,0.8056,5.5586,0.0462,4.3979
-The Godfather (1972) + The Shawshank Redemption (1994),The Godfather: Part II (1974),0.0644,0.6226,5.5451,0.0528,2.3525
 The Godfather: Part II (1974),The Godfather (1972) + The Shawshank Redemption (1994),0.0644,0.5737,5.5451,0.0528,2.1031
+The Godfather (1972) + The Shawshank Redemption (1994),The Godfather: Part II (1974),0.0644,0.6226,5.5451,0.0528,2.3525
 The Lord of the Rings: The Return of the King (2003) + The Silence of the Lambs (1991),The Lord of the Rings: The Fellowship of the Ring (2001),0.0547,0.8913,5.5443,0.0448,7.7242
 Fight Club (1999) + The Lord of the Rings: The Return of the King (2003),The Lord of the Rings: The Fellowship of the Ring (2001),0.067,0.8902,5.5373,0.0549,7.645
 The Lord of the Rings: The Return of the King (2003),The Lord of the Rings: The Fellowship of the Ring (2001) + The Shawshank Redemption (1994),0.0739,0.5049,5.535,0.0606,1.8356
@@ -114,16 +114,16 @@ Forrest Gump (1994) + The Lord of the Rings: The Fellowship of the Ring (2001),T
 The Dark Knight (2008) + The Lord of the Rings: The Return of the King (2003),The Lord of the Rings: The Fellowship of the Ring (2001),0.0547,0.8882,5.5245,0.0448,7.5044
 Star Wars (1977) + The Lord of the Rings: The Fellowship of the Ring (2001),The Lord of the Rings: The Return of the King (2003),0.0691,0.8078,5.5176,0.0565,4.441
 Pulp Fiction (1994) + The Lord of the Rings: The Return of the King (2003),The Lord of the Rings: The Fellowship of the Ring (2001),0.062,0.8866,5.5148,0.0508,7.4002
-GoodFellas (1990),Pulp Fiction (1994) + The Godfather (1972),0.055,0.5414,5.5115,0.045,1.9663
 Pulp Fiction (1994) + The Godfather (1972),GoodFellas (1990),0.055,0.5601,5.5115,0.045,2.0422
+GoodFellas (1990),Pulp Fiction (1994) + The Godfather (1972),0.055,0.5414,5.5115,0.045,1.9663
 The Lord of the Rings: The Return of the King (2003),The Lord of the Rings: The Two Towers (2002),0.1169,0.7984,5.509,0.0957,4.2412
 The Lord of the Rings: The Two Towers (2002),The Lord of the Rings: The Return of the King (2003),0.1169,0.8065,5.509,0.0957,4.4121
 Fight Club (1999) + The Lord of the Rings: The Fellowship of the Ring (2001),The Lord of the Rings: The Return of the King (2003),0.067,0.8065,5.5086,0.0549,4.4105
 The Empire Strikes Back (1980) + The Lord of the Rings: The Fellowship of the Ring (2001),The Lord of the Rings: The Return of the King (2003),0.0659,0.806,5.5053,0.0539,4.3995
 The Lord of the Rings: The Fellowship of the Ring (2001) + The Matrix (1999),The Lord of the Rings: The Return of the King (2003),0.085,0.8045,5.495,0.0696,4.3657
 The Lord of the Rings: The Return of the King (2003),The Lord of the Rings: The Fellowship of the Ring (2001) + The Matrix (1999),0.085,0.5808,5.495,0.0696,2.1333
-The Terminator (1984),Alien (1979),0.0568,0.567,5.4864,0.0464,2.0709
 Alien (1979),The Terminator (1984),0.0568,0.5491,5.4864,0.0464,1.9959
+The Terminator (1984),Alien (1979),0.0568,0.567,5.4864,0.0464,2.0709
 Return of the Jedi (1983) + The Lord of the Rings: The Fellowship of the Ring (2001),The Lord of the Rings: The Return of the King (2003),0.0548,0.8012,5.4727,0.0448,4.294
 The Lord of the Rings: The Fellowship of the Ring (2001),The Lord of the Rings: The Return of the King (2003) + The Matrix (1999),0.085,0.5289,5.4721,0.0695,1.9175
 The Lord of the Rings: The Return of the King (2003) + The Matrix (1999),The Lord of the Rings: The Fellowship of the Ring (2001),0.085,0.8797,5.4721,0.0695,6.9786
@@ -139,8 +139,8 @@ Raiders of the Lost Ark (1981) + The Shawshank Redemption (1994),Indiana Jones a
 Blade Runner (1982),Alien (1979),0.0576,0.5488,5.3101,0.0467,1.9872
 Alien (1979),Blade Runner (1982),0.0576,0.5569,5.3101,0.0467,2.0201
 GoodFellas (1990) + The Godfather: Part II (1974),The Godfather (1972),0.0529,0.952,5.3055,0.043,17.1064
-Pulp Fiction (1994) + The Godfather (1972),Reservoir Dogs (1992),0.0524,0.5335,5.3039,0.0425,1.9279
 Reservoir Dogs (1992),Pulp Fiction (1994) + The Godfather (1972),0.0524,0.521,5.3039,0.0425,1.8826
+Pulp Fiction (1994) + The Godfather (1972),Reservoir Dogs (1992),0.0524,0.5335,5.3039,0.0425,1.9279
 Pulp Fiction (1994) + The Godfather: Part II (1974),The Godfather (1972),0.065,0.9505,5.2972,0.0527,16.5916
 The Godfather: Part II (1974) + The Usual Suspects (1995),The Godfather (1972),0.0554,0.9488,5.2874,0.0449,16.019
 The Lord of the Rings: The Fellowship of the Ring (2001),The Lord of the Rings: The Two Towers (2002),0.1232,0.7663,5.2873,0.0999,3.6582
@@ -157,10 +157,10 @@ The Godfather: Part II (1974) + The Silence of the Lambs (1991),The Godfather (1
 Indiana Jones and the Last Crusade (1989) + The Empire Strikes Back (1980),Raiders of the Lost Ark (1981),0.0681,0.8998,5.2138,0.0551,8.261
 Indiana Jones and the Last Crusade (1989) + Star Wars (1977),Raiders of the Lost Ark (1981),0.0675,0.8947,5.1838,0.0545,7.8549
 Indiana Jones and the Last Crusade (1989) + Return of the Jedi (1983),Raiders of the Lost Ark (1981),0.0606,0.8932,5.1754,0.0489,7.7479
-Inception (2010),The Dark Knight (2008),0.0615,0.6037,5.1637,0.0496,2.2281
 The Dark Knight (2008),Inception (2010),0.0615,0.5265,5.1637,0.0496,1.8966
-The Lord of the Rings: The Fellowship of the Ring (2001),The Lord of the Rings: The Return of the King (2003),0.1215,0.7559,5.1629,0.098,3.4964
+Inception (2010),The Dark Knight (2008),0.0615,0.6037,5.1637,0.0496,2.2281
 The Lord of the Rings: The Return of the King (2003),The Lord of the Rings: The Fellowship of the Ring (2001),0.1215,0.83,5.1629,0.098,4.9376
+The Lord of the Rings: The Fellowship of the Ring (2001),The Lord of the Rings: The Return of the King (2003),0.1215,0.7559,5.1629,0.098,3.4964
 Back to the Future (1985) + Indiana Jones and the Last Crusade (1989),Raiders of the Lost Ark (1981),0.0521,0.8891,5.1518,0.042,7.4635
 Reservoir Dogs (1992),Fight Club (1999) + Pulp Fiction (1994),0.057,0.5663,5.1483,0.0459,2.0521
 Fight Club (1999) + Pulp Fiction (1994),Reservoir Dogs (1992),0.057,0.5178,5.1483,0.0459,1.8653
@@ -200,8 +200,8 @@ Jurassic Park (1993) + The Empire Strikes Back (1980),Return of the Jedi (1983),
 Alien (1979) + Star Wars (1977),The Empire Strikes Back (1980),0.0606,0.8717,4.8503,0.0481,6.3932
 Indiana Jones and the Last Crusade (1989) + Star Wars (1977),Return of the Jedi (1983),0.0615,0.8144,4.8479,0.0488,4.4819
 Return of the Jedi (1983) + The Usual Suspects (1995),The Empire Strikes Back (1980),0.0514,0.8703,4.8427,0.0408,6.3264
-Indiana Jones and the Last Crusade (1989),Raiders of the Lost Ark (1981),0.0876,0.8328,4.8256,0.0694,4.9499
 Raiders of the Lost Ark (1981),Indiana Jones and the Last Crusade (1989),0.0876,0.5075,4.8256,0.0694,1.817
+Indiana Jones and the Last Crusade (1989),Raiders of the Lost Ark (1981),0.0876,0.8328,4.8256,0.0694,4.9499
 Reservoir Dogs (1992),Pulp Fiction (1994) + The Matrix (1999),0.0539,0.5361,4.8217,0.0427,1.916
 Return of the Jedi (1983) + Saving Private Ryan (1998),The Empire Strikes Back (1980),0.0511,0.8661,4.8189,0.0405,6.1239
 Pulp Fiction (1994) + Return of the Jedi (1983),The Empire Strikes Back (1980),0.0634,0.865,4.8128,0.0503,6.0744
@@ -236,8 +236,8 @@ Star Wars (1977) + The Sixth Sense (1999),The Empire Strikes Back (1980),0.0535,
 The Terminator (1984),Raiders of the Lost Ark (1981) + Star Wars (1977),0.0526,0.5258,4.6224,0.0412,1.8689
 The Empire Strikes Back (1980) + Toy Story (1995),Return of the Jedi (1983),0.0509,0.7757,4.6176,0.0399,3.709
 Indiana Jones and the Last Crusade (1989),The Empire Strikes Back (1980) + The Matrix (1999),0.0531,0.5049,4.6169,0.0416,1.799
-The Empire Strikes Back (1980),Star Wars (1977) + The Matrix (1999),0.0953,0.5302,4.6167,0.0747,1.8842
 Star Wars (1977) + The Matrix (1999),The Empire Strikes Back (1980),0.0953,0.8297,4.6167,0.0747,4.8172
+The Empire Strikes Back (1980),Star Wars (1977) + The Matrix (1999),0.0953,0.5302,4.6167,0.0747,1.8842
 The Empire Strikes Back (1980),Return of the Jedi (1983) + Star Wars (1977),0.1074,0.5976,4.5967,0.084,2.1622
 Return of the Jedi (1983) + Star Wars (1977),The Empire Strikes Back (1980),0.1074,0.8261,4.5967,0.084,4.7178
 Reservoir Dogs (1992),Pulp Fiction (1994) + The Usual Suspects (1995),0.0567,0.5633,4.5944,0.0443,2.0093
@@ -275,8 +275,8 @@ Alien (1979) + The Empire Strikes Back (1980),Return of the Jedi (1983),0.0502,0
 Raiders of the Lost Ark (1981) + Terminator 2: Judgment Day (1991),The Empire Strikes Back (1980),0.0564,0.7954,4.4259,0.0436,4.0098
 Star Wars (1977) + The Terminator (1984),Raiders of the Lost Ark (1981),0.0526,0.7636,4.4245,0.0407,3.5003
 Saving Private Ryan (1998) + The Empire Strikes Back (1980),Return of the Jedi (1983),0.0511,0.7421,4.4181,0.0395,3.2267
-Return of the Jedi (1983),Star Wars (1977) + The Empire Strikes Back (1980),0.1074,0.6394,4.406,0.083,2.3708
 Star Wars (1977) + The Empire Strikes Back (1980),Return of the Jedi (1983),0.1074,0.7401,4.406,0.083,3.2016
+Return of the Jedi (1983),Star Wars (1977) + The Empire Strikes Back (1980),0.1074,0.6394,4.406,0.083,2.3708
 Star Wars (1977) + The Usual Suspects (1995),The Empire Strikes Back (1980),0.063,0.788,4.3846,0.0487,3.8695
 Die Hard (1988) + Raiders of the Lost Ark (1981),The Empire Strikes Back (1980),0.0508,0.7869,4.3784,0.0392,3.8491
 Fight Club (1999) + The Matrix (1999),Memento (2000),0.0591,0.5213,4.3749,0.0456,1.84
@@ -402,8 +402,8 @@ American History X (1998),Fight Club (1999),0.0677,0.7184,3.9678,0.0506,2.9086
 Return of the Jedi (1983) + Terminator 2: Judgment Day (1991),Star Wars (1977),0.0611,0.8796,3.9666,0.0457,6.4647
 Blade Runner (1982) + The Empire Strikes Back (1980),Star Wars (1977),0.0577,0.8796,3.9666,0.0431,6.4644
 Return of the Jedi (1983) + The Godfather (1972),Star Wars (1977),0.0568,0.8794,3.9657,0.0425,6.4542
-Return of the Jedi (1983),The Empire Strikes Back (1980),0.1196,0.7122,3.9627,0.0894,2.8499
 The Empire Strikes Back (1980),Return of the Jedi (1983),0.1196,0.6657,3.9627,0.0894,2.4885
+Return of the Jedi (1983),The Empire Strikes Back (1980),0.1196,0.7122,3.9627,0.0894,2.8499
 Memento (2000) + Pulp Fiction (1994),American Beauty (1999),0.0501,0.6564,3.9611,0.0374,2.4279
 Back to the Future (1985) + Return of the Jedi (1983),Star Wars (1977),0.0622,0.8778,3.9584,0.0465,6.3683
 The Matrix (1999) + The Silence of the Lambs (1991),The Sixth Sense (1999),0.0535,0.5265,3.9571,0.0399,1.831
@@ -441,8 +441,8 @@ Forrest Gump (1994) + The Fugitive (1993),Jurassic Park (1993),0.0519,0.5876,3.8
 Fargo (1996) + Star Wars (1977),The Empire Strikes Back (1980),0.0503,0.6951,3.8676,0.0373,2.6902
 Pulp Fiction (1994) + The Empire Strikes Back (1980),Star Wars (1977),0.0774,0.8573,3.8659,0.0574,5.4532
 The Empire Strikes Back (1980) + The Godfather (1972),Star Wars (1977),0.0668,0.8571,3.8649,0.0495,5.4448
-Star Wars (1977) + The Empire Strikes Back (1980),Raiders of the Lost Ark (1981),0.0968,0.6668,3.8635,0.0717,2.4831
 Raiders of the Lost Ark (1981),Star Wars (1977) + The Empire Strikes Back (1980),0.0968,0.5607,3.8635,0.0717,1.9459
+Star Wars (1977) + The Empire Strikes Back (1980),Raiders of the Lost Ark (1981),0.0968,0.6668,3.8635,0.0717,2.4831
 The Empire Strikes Back (1980) + The Usual Suspects (1995),Star Wars (1977),0.063,0.8559,3.8595,0.0467,5.3993
 Saving Private Ryan (1998) + The Empire Strikes Back (1980),Star Wars (1977),0.0589,0.8554,3.8574,0.0436,5.3819
 Raiders of the Lost Ark (1981) + The Shawshank Redemption (1994),The Empire Strikes Back (1980),0.0674,0.693,3.8561,0.0499,2.672
@@ -606,8 +606,8 @@ Fight Club (1999) + Reservoir Dogs (1992),Pulp Fiction (1994),0.057,0.8994,3.498
 Fight Club (1999) + Gladiator (2000),The Matrix (1999),0.05,0.7891,3.4967,0.0357,3.671
 Pulp Fiction (1994) + The Lord of the Rings: The Return of the King (2003),The Matrix (1999),0.0552,0.7886,3.4947,0.0394,3.6631
 American Beauty (1999) + The Silence of the Lambs (1991),Fight Club (1999),0.054,0.6324,3.4926,0.0386,2.2278
-Se7en (1995),Pulp Fiction (1994) + The Silence of the Lambs (1991),0.0761,0.5116,3.4922,0.0543,1.7475
 Pulp Fiction (1994) + The Silence of the Lambs (1991),Se7en (1995),0.0761,0.5193,3.4922,0.0543,1.7708
+Se7en (1995),Pulp Fiction (1994) + The Silence of the Lambs (1991),0.0761,0.5116,3.4922,0.0543,1.7475
 The Shawshank Redemption (1994) + The Usual Suspects (1995),Se7en (1995),0.0664,0.5192,3.492,0.0474,1.7707
 The Empire Strikes Back (1980) + The Lord of the Rings: The Fellowship of the Ring (2001),The Matrix (1999),0.0644,0.7877,3.4905,0.046,3.6468
 Star Wars (1977),Return of the Jedi (1983),0.13,0.5863,3.4902,0.0928,2.0111
@@ -872,8 +872,8 @@ American Beauty (1999) + Fight Club (1999),The Matrix (1999),0.0614,0.6919,3.066
 Back to the Future (1985) + The Empire Strikes Back (1980),The Matrix (1999),0.0553,0.6916,3.065,0.0373,2.5112
 The Empire Strikes Back (1980) + The Shawshank Redemption (1994),The Usual Suspects (1995),0.0551,0.5693,3.0638,0.0371,1.8905
 The Lord of the Rings: The Fellowship of the Ring (2001) + The Lord of the Rings: The Two Towers (2002),The Empire Strikes Back (1980),0.0678,0.5502,3.0615,0.0456,1.8237
-Raiders of the Lost Ark (1981),Return of the Jedi (1983),0.0887,0.5142,3.0612,0.0598,1.7128
 Return of the Jedi (1983),Raiders of the Lost Ark (1981),0.0887,0.5283,3.0612,0.0598,1.7542
+Raiders of the Lost Ark (1981),Return of the Jedi (1983),0.0887,0.5142,3.0612,0.0598,1.7128
 The Lord of the Rings: The Fellowship of the Ring (2001) + The Matrix (1999),Return of the Jedi (1983),0.0543,0.5142,3.0608,0.0366,1.7125
 Terminator 2: Judgment Day (1991) + The Matrix (1999),Star Wars (1977),0.0579,0.6787,3.0606,0.039,2.4222
 Kill Bill: Vol. 1 (2003),The Matrix (1999),0.0555,0.6906,3.0605,0.0373,2.5029
@@ -943,8 +943,8 @@ Alien (1979),The Godfather (1972),0.0552,0.5342,2.9769,0.0367,1.7616
 The Matrix (1999) + The Silence of the Lambs (1991),The Godfather (1972),0.0542,0.534,2.9757,0.036,1.7607
 Fargo (1996) + The Shawshank Redemption (1994),Schindler's List (1993),0.0519,0.6172,2.9749,0.0344,2.0705
 Indiana Jones and the Last Crusade (1989) + Raiders of the Lost Ark (1981),The Matrix (1999),0.0588,0.6709,2.9733,0.039,2.3532
-Star Wars (1977),Raiders of the Lost Ark (1981),0.1137,0.5129,2.9721,0.0755,1.6988
 Raiders of the Lost Ark (1981),Star Wars (1977),0.1137,0.6591,2.9721,0.0755,2.2827
+Star Wars (1977),Raiders of the Lost Ark (1981),0.1137,0.5129,2.9721,0.0755,1.6988
 Star Wars (1977) + The Matrix (1999),Fight Club (1999),0.0618,0.5381,2.9718,0.041,1.773
 Fight Club (1999) + The Silence of the Lambs (1991),Pulp Fiction (1994),0.0663,0.7637,2.9712,0.044,3.1446
 American History X (1998) + Fight Club (1999),Pulp Fiction (1994),0.0517,0.7633,2.9694,0.0343,3.1386
@@ -1711,8 +1711,8 @@ The Godfather: Part II (1974),The Shawshank Redemption (1994),0.0681,0.6065,2.02
 Fight Club (1999),The Shawshank Redemption (1994),0.1098,0.6061,2.0256,0.0556,1.7792
 The Terminator (1984),Forrest Gump (1994),0.051,0.5092,2.0256,0.0258,1.5253
 The Lord of the Rings: The Fellowship of the Ring (2001) + The Lord of the Rings: The Two Towers (2002),Forrest Gump (1994),0.0627,0.5089,2.0242,0.0317,1.5242
-The Shawshank Redemption (1994),The Silence of the Lambs (1991),0.1503,0.5024,2.0234,0.076,1.5106
 The Silence of the Lambs (1991),The Shawshank Redemption (1994),0.1503,0.6055,2.0234,0.076,1.7761
+The Shawshank Redemption (1994),The Silence of the Lambs (1991),0.1503,0.5024,2.0234,0.076,1.5106
 The Lord of the Rings: The Return of the King (2003) + The Lord of the Rings: The Two Towers (2002),The Shawshank Redemption (1994),0.0707,0.6053,2.0227,0.0358,1.7753
 Schindler's List (1993),Pulp Fiction (1994),0.1076,0.5186,2.0174,0.0543,1.5432
 The Lord of the Rings: The Fellowship of the Ring (2001) + The Lord of the Rings: The Return of the King (2003),Forrest Gump (1994),0.0616,0.5071,2.0171,0.0311,1.5187

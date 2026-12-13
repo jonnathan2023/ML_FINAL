@@ -1,7 +1,7 @@
 min_support,algoritmo,itemsets,segundos
-0.05,Apriori,1376,6.8
-0.05,FP-Growth,1376,69.3
-0.08,Apriori,202,1.4
-0.08,FP-Growth,202,24.4
-0.1,Apriori,88,0.6
-0.1,FP-Growth,88,13.9
+0.05,Apriori,1376,6.2
+0.05,FP-Growth,1376,28.6
+0.08,Apriori,202,0.5
+0.08,FP-Growth,202,9.5
+0.1,Apriori,88,0.2
+0.1,FP-Growth,88,6.3
