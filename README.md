@@ -24,6 +24,14 @@
 
 **Docente:** Carlos López De Castilla Vásquez
 
+## Presentables
+
+| Material | Enlace |
+|---|---|
+| Resumen ejecutivo (PDF, 4 páginas) | [`resumen_ejecutivo.pdf`](modelos/informe/resumen_ejecutivo.pdf) |
+| Presentación para la exposición | [Abrir en el navegador](https://jonnathan2023.github.io/ML_FINAL/expo/presentacion.html) · [archivo `presentacion.html`](expo/presentacion.html) |
+| Informe completo (PDF) | [`informe.pdf`](modelos/informe/informe.pdf) |
+
 ## Resultados
 
 | Caso | Algoritmo | Métrica principal | Modelo elegido | Resultado |
