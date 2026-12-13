@@ -1,0 +1,10 @@
+modelo,criterio,umbral,recall,precision,f1,f2
+LightGBM,0.5 (por defecto),0.5,0.8545,0.4136,0.5574,0.7043
+LightGBM,máx. F1,0.9803,0.7778,0.8596,0.8167,0.7929
+LightGBM,máx. F2,0.892,0.8307,0.7458,0.786,0.8122
+Stacking de ensambles,0.5 (por defecto),0.5,0.8492,0.642,0.7312,0.7977
+Stacking de ensambles,máx. F1,0.8684,0.7698,0.8559,0.8106,0.7856
+Stacking de ensambles,máx. F2,0.7083,0.836,0.7764,0.8051,0.8233
+Bagging,0.5 (por defecto),0.5,0.8545,0.4307,0.5727,0.714
+Bagging,máx. F1,0.88,0.791,0.826,0.8081,0.7978
+Bagging,máx. F2,0.815,0.8254,0.7761,0.8,0.815

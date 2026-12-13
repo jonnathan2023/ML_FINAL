@@ -1,0 +1,3 @@
+modelo,usuarios_evaluados,cobertura,hit_rate,precision_at_10,peliculas_distintas_recomendadas
+Popularidad (base),8494,100.0,40.5,0.076,51
+Reglas de asociación,8494,86.1,47.1,0.096,45

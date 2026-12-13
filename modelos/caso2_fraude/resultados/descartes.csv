@@ -1,0 +1,6 @@
+modelo,combinaciones,ap_media,roc_auc_media,f1_media,recall_media,precision_media,ap_sd,seg_ajuste_por_fold,seg_busqueda,mejores_parametros,familia,ap_elegido_familia,diferencia_ap,diferencia_en_sd
+AdaBoost,18,0.7667,0.9794,0.5611,0.8545,0.4194,0.0547,16.4737,147.5875,"{'estimator': DecisionTreeClassifier(max_depth=3), 'learning_rate': 0.1, 'n_estimators': 200}",Homogéneo: Boosting,0.7861,0.0194,0.3551
+Random Forest,18,0.7628,0.9738,0.6862,0.8518,0.5772,0.0425,10.0092,99.6414,"{'max_depth': 20, 'max_features': 'sqrt', 'n_estimators': 200}",Homogéneo: Bagging,0.7654,0.0027,0.0626
+Voting (soft),4,0.7594,0.9803,0.6284,0.8545,0.4989,0.0561,8.0333,53.5584,"{'weights': [1, 1, 2]}",Heterogéneo,0.7757,0.0162,0.2889
+Gradient Boosting,18,0.7409,0.9798,0.4804,0.8545,0.3369,0.0501,33.7477,166.4674,"{'learning_rate': 0.05, 'max_depth': 5, 'n_estimators': 200}",Homogéneo: Boosting,0.7861,0.0452,0.9024
+Stacking,3,0.7252,0.9749,0.6121,0.8651,0.481,0.0638,14.5533,51.7429,{'final_estimator__C': 10.0},Heterogéneo,0.7757,0.0504,0.7904

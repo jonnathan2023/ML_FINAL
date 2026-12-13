@@ -1,0 +1,5 @@
+min_confidence,reglas,lift promedio,reglas lift<1,peliculas recomendables (consecuentes distintos)
+0.05,4580,3.081,0,395
+0.3,3492,3.195,0,246
+0.5,1760,3.336,0,75
+0.7,606,3.871,0,20

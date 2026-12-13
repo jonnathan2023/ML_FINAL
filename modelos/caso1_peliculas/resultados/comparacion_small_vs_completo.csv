@@ -1,0 +1,3 @@
+,usuarios,peliculas frecuentes,reglas (conf>=0.05),"reglas utiles (conf>=0.5, lift>1)",reglas lift<1,lift minimo,lift mediano,lift maximo
+ratings completo,265072,170,4580,1760,0,1.525,2.83,10.578
+ratings_small,671,322,45032,16531,10,0.894,2.345,9.852

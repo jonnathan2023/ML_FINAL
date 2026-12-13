@@ -1,0 +1,9 @@
+filtro,min_support,reglas evaluadas,reglas lift<1,lift minimo,lift percentil 1
+A: rating >= 4,0.03,46486,0,1.176,1.883
+A: rating >= 4,0.05,4580,0,1.525,1.765
+A: rating >= 4,0.08,328,0,1.617,1.638
+A: rating >= 4,0.1,92,0,1.624,1.624
+"B: rating en {4, 5}",0.03,5078,0,1.407,1.628
+"B: rating en {4, 5}",0.05,480,0,1.468,1.531
+"B: rating en {4, 5}",0.08,42,0,1.752,1.752
+"B: rating en {4, 5}",0.1,14,0,1.965,1.965

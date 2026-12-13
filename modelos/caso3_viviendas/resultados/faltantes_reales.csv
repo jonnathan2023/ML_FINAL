@@ -1,0 +1,13 @@
+,train_n,test_n
+LotFrontage,259,227
+MasVnrType,8,16
+MasVnrArea,8,15
+Electrical,1,0
+Exterior2nd,0,1
+Exterior1st,0,1
+MSZoning,0,4
+KitchenQual,0,1
+Functional,0,2
+GarageCars,0,1
+GarageArea,0,1
+SaleType,0,1

@@ -1,0 +1,11 @@
+regla,lift_small,lift_completo
+Fargo (1996) -> The Lord of the Rings: The Fellowship of the Ring (2001),0.8945,
+The Lord of the Rings: The Fellowship of the Ring (2001) -> Fargo (1996),0.8945,
+The Lord of the Rings: The Two Towers (2002) -> Fargo (1996),0.9245,
+Fargo (1996) -> The Lord of the Rings: The Two Towers (2002),0.9245,
+The Matrix (1999) -> Apollo 13 (1995),0.9496,
+Apollo 13 (1995) -> The Matrix (1999),0.9496,
+Independence Day (1996) -> The Shawshank Redemption (1994),0.9562,
+The Shawshank Redemption (1994) -> Independence Day (1996),0.9562,
+Fargo (1996) -> Forrest Gump (1994),0.9734,1.5894
+Forrest Gump (1994) -> Fargo (1996),0.9734,1.5894

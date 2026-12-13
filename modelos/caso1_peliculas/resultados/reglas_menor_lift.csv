@@ -1,0 +1,11 @@
+antecedents,consequents,support,confidence,lift
+The Fugitive (1993),The Matrix (1999),0.0522,0.3441,1.525
+The Matrix (1999),The Fugitive (1993),0.0522,0.2312,1.525
+The Shawshank Redemption (1994),Return of the Jedi (1983),0.0784,0.262,1.5595
+Return of the Jedi (1983),The Shawshank Redemption (1994),0.0784,0.4666,1.5595
+Forrest Gump (1994),Fargo (1996),0.06,0.2385,1.5894
+Fargo (1996),Forrest Gump (1994),0.06,0.3996,1.5894
+Forrest Gump (1994),Star Wars (1977),0.0901,0.3586,1.6171
+Star Wars (1977),Forrest Gump (1994),0.0901,0.4065,1.6171
+The Shawshank Redemption (1994),Star Wars (1977),0.1077,0.3601,1.6237
+Star Wars (1977),The Shawshank Redemption (1994),0.1077,0.4859,1.6237

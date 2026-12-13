@@ -1,0 +1,13 @@
+# Entorno de Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Datos de Kaggle (pesan más de 100 MB; ver README)
+data/
+
+# Archivos temporales de Quarto/LaTeX
+*_files/
+*.aux
+*.log
+*.toc

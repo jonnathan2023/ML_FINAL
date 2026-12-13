@@ -1,0 +1,12 @@
+decision,opcion,rmse_log_promedio,rmse_log_mejor
+objetivo,dolares,0.16609,0.14115
+objetivo,log,0.13514,0.12642
+imputador,mediana,0.15072,0.12661
+imputador,mice,0.15051,0.12642
+escalador,robust,0.14792,0.13787
+escalador,standard,0.14797,0.13833
+escalador,yeo-johnson,0.15595,0.12642
+ordinales,one-hot,0.14454,0.12642
+ordinales,ordinal,0.15669,0.12797
+quitar_outliers,False,0.15205,0.12707
+quitar_outliers,True,0.14918,0.12642

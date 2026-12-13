@@ -1,0 +1,10 @@
+modelo,combinaciones,ap_media,roc_auc_media,f1_media,recall_media,precision_media,ap_sd,seg_ajuste_por_fold,seg_busqueda,mejores_parametros
+LightGBM,8,0.7861,0.9737,0.5576,0.8545,0.414,0.0476,3.368,34.5422,"{'learning_rate': 0.05, 'n_estimators': 100, 'num_leaves': 31}"
+Stacking de ensambles,3,0.7757,0.9809,0.7313,0.8492,0.6428,0.0573,284.6919,599.2494,{'final_estimator__C': 0.1}
+AdaBoost,18,0.7667,0.9794,0.5611,0.8545,0.4194,0.0547,16.4737,147.5875,"{'estimator': DecisionTreeClassifier(max_depth=3), 'learning_rate': 0.1, 'n_estimators': 200}"
+Bagging,18,0.7654,0.9752,0.5832,0.8545,0.4453,0.0513,12.9105,166.8794,"{'max_features': 1.0, 'max_samples': 0.5, 'n_estimators': 200}"
+Random Forest,18,0.7628,0.9738,0.6862,0.8518,0.5772,0.0425,10.0092,99.6414,"{'max_depth': 20, 'max_features': 'sqrt', 'n_estimators': 200}"
+Voting (soft),4,0.7594,0.9803,0.6284,0.8545,0.4989,0.0561,8.0333,53.5584,"{'weights': [1, 1, 2]}"
+Gradient Boosting,18,0.7409,0.9798,0.4804,0.8545,0.3369,0.0501,33.7477,166.4674,"{'learning_rate': 0.05, 'max_depth': 5, 'n_estimators': 200}"
+Regresión logística (base),4,0.7377,0.982,0.4577,0.8756,0.3115,0.0224,0.5959,2.0741,{'C': 10.0}
+Stacking,3,0.7252,0.9749,0.6121,0.8651,0.481,0.0638,14.5533,51.7429,{'final_estimator__C': 10.0}

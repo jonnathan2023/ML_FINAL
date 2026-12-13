@@ -1,0 +1,137 @@
+---
+format:
+  pdf:
+    documentclass: article
+    papersize: a4
+    fontsize: 10pt
+    geometry: "margin=2cm"
+    lang: es
+    number-sections: false
+    toc: false
+    colorlinks: true
+    pdf-engine: pdflatex
+    fig-pos: "H"
+    include-in-header:
+      - preambulo.tex
+      - text: |
+          \DeclareUnicodeCharacter{2248}{\ensuremath{\approx}}
+          \DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+          \DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
+          \DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+          \DeclareUnicodeCharacter{00B1}{\ensuremath{\pm}}
+          \newcommand{\TipoDocumento}{Resumen ejecutivo}
+          \usepackage{titlesec}
+          \titlespacing*{\section}{0pt}{6pt}{3pt}
+          \titlespacing*{\subsection}{0pt}{4pt}{2pt}
+          \setlength{\parskip}{3pt}
+          \captionsetup{skip=2pt}
+    include-before-body: portada_body.tex
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+# Resumen de 3 páginas (más la portada). Lee los resultados que generan los notebooks.
+library(readr); library(knitr); library(kableExtra)
+lee <- function(caso, archivo) read_csv(file.path("..", caso, "resultados", archivo), show_col_types = FALSE)
+num <- function(x, d = 3) formatC(x, format = "f", digits = d, big.mark = " ")
+ent <- function(x) formatC(round(x), format = "d", big.mark = " ")
+pct <- function(x, d = 1) paste0(formatC(x, format = "f", digits = d), " %")
+tab <- function(df, cap, digits = 3, nombres = NULL, ...) {
+  kbl(df, booktabs = TRUE, caption = cap, digits = digits, linesep = "",
+      col.names = if (is.null(nombres)) names(df) else nombres, format.args = list(big.mark = " "), row.names = FALSE, ...) |>
+    kable_styling(latex_options = c("HOLD_position", "scale_down"), font_size = 8)
+}
+options(knitr.kable.NA = "—")
+C1 <- "caso1_peliculas"; C2 <- "caso2_fraude"; C3 <- "caso3_viviendas"
+
+utiles <- lee(C1, "reglas_utiles.csv"); negs <- lee(C1, "reglas_lift_menor_1_small.csv")
+menor <- lee(C1, "reglas_menor_lift.csv"); cob <- lee(C1, "cobertura_catalogo.csv"); cb <- setNames(cob$valor, cob$medida)
+ev1 <- lee(C1, "evaluacion_recomendador.csv")
+ev_r <- subset(ev1, modelo == "Reglas de asociación"); ev_p <- subset(ev1, modelo == "Popularidad (base)")
+
+cv2 <- lee(C2, "etapaB_comparacion_cv.csv"); sel <- lee(C2, "seleccionados.csv"); te2 <- lee(C2, "evaluacion_test.csv")
+G2 <- sel$modelo[1]; g2t <- subset(te2, modelo == G2); base2 <- subset(te2, modelo == "Regresión logística (base)")
+
+cv3 <- lee(C3, "etapaB_comparacion_cv.csv"); te3 <- lee(C3, "evaluacion_test.csv"); coef3 <- lee(C3, "coeficientes_resumen.csv")
+G3 <- cv3$modelo[cv3$modelo %in% c("Ridge", "Lasso", "Elastic Net", "Stacking (Ridge + Lasso + EN)")][1]
+g3cv <- subset(cv3, modelo == G3); g3t <- subset(te3, modelo == G3)
+ols_cv <- subset(cv3, grepl("OLS", modelo)); ols_t <- subset(te3, grepl("OLS", modelo))
+```
+
+**Enfoque común.** En los tres casos todo lo que se estima con datos (imputación, escalado, balanceo, filtro de outliers) va dentro de un `Pipeline` ajustado solo con el entrenamiento de cada fold, los hiperparámetros se buscan con `GridSearchCV` (5 folds) y el test (20 %) se usa una sola vez. El código parte de los notebooks de clase; los aportes nuevos (dentro del 20 % permitido) están marcados en cada notebook.
+
+# Caso 1: Recomendación de películas con Reglas de Asociación
+
+**Datos y preparación.** Archivo completo `ratings.csv` de *The Movies Dataset*: 26 millones de calificaciones de 270 896 usuarios. Se filtraron las calificaciones **$\geq 4$** (incluye 4.5; la lectura literal "solo 4 y 5" pierde el 17 % de las calificaciones altas y da diez veces menos reglas), quedando 13 millones de calificaciones de 265 072 usuarios, cada uno tratado como una transacción. Las 377 películas sin título se conservaron con su identificador, y los usuarios atípicamente activos (10 % según el IQR) se mantuvieron porque son clientes reales. Para que la matriz cupiera en memoria se aplicó el principio Apriori: las películas no frecuentes se eliminan antes de codificar, sin cambiar ningún resultado.
+
+**Reglas (a, b).** Se compararon soportes de 0.03 a 0.10 y reglas de 2 y 3 películas. Con soporte 0.05 (al menos 13 000 usuarios por regla), confianza $\geq 0.5$ y ordenando por **Lift** (que, a diferencia de la confianza, no premia a las películas populares) se obtienen **`r ent(nrow(utiles))` reglas útiles**, encabezadas por sagas:
+
+```{r}
+u <- head(utiles[, c("antecedents", "consequents", "support", "confidence", "lift")], 4)
+tab(u, "Reglas con mayor Lift", nombres = c("Antecedente", "Consecuente", "Soporte", "Confianza", "Lift"))
+```
+
+**Lift < 1 (b). No se encontró ninguna**, ni siquiera evaluando todas las reglas sin filtro de confianza y en todas las configuraciones; el mínimo es `r num(menor$lift[1])` (*`r menor$antecedents[1]`* → *`r menor$consequents[1]`*). Las películas frecuentes son todas populares y los usuarios activos califican bien muchas a la vez, por lo que cualquier par coincide más de lo esperado por azar. Un Lift < 1 implicaría **asociación negativa**: gustar de una película haría menos probable gustar de la otra (públicos distintos), y no convendría recomendarla a sus fans. Con la muestra pequeña `ratings_small` (671 usuarios) sí aparecen `r nrow(negs)` reglas así (por ejemplo, *`r negs$antecedents[1]`* → *`r negs$consequents[1]`*, Lift `r num(negs$lift[1])`), pero no se replican con los datos completos: eran ruido de muestra.
+
+**Conclusión (c): no bastan por sí solas para producción.** Fuera de muestra aportan señal (aciertan para el `r pct(ev_r$hit_rate)` de los usuarios, frente al `r pct(ev_p$hit_rate)` de recomendar lo más popular), pero el `r pct(100 - ev_r$cobertura)` de los usuarios no recibe ninguna recomendación y solo pueden recomendar `r ent(cb["recomendables"])` películas (`r pct(cb["pct"], 2)` del catálogo): ignoran la cola larga y tienen sesgo de popularidad. Además, no sirven para usuarios o películas nuevos (arranque en frío) y no consideran el orden ni la intensidad de las calificaciones. Conviene usarlas, por su interpretabilidad, como complemento de un sistema híbrido.
+
+```{=latex}
+\newpage
+```
+
+# Caso 2: Detección de fraude con Ensamble y Stacking
+
+**Preprocesamiento (a).** 284 807 transacciones sin faltantes; se eliminaron 1 081 duplicadas antes de dividir. Solo el **0.17 %** son fraudes, por lo que el *accuracy* no sirve (99.83 % sin detectar ninguno). Los outliers **se conservaron**: 458 de los 473 fraudes tienen alguna variable atípica, es decir, el fraude *es* lo atípico. `Time` y `Amount` se escalaron con RobustScaler y `V1`–`V28` con StandardScaler. Entre seis estrategias de balanceo, todas las que usan todos los datos lograron el mismo Average Precision; se eligió *undersampling* 1:10 dentro del pipeline porque pierde solo 0.02 puntos y entrena con 55 veces menos filas, lo que hace viable comparar 8 ensambles.
+
+**Métrica.** **Average Precision (PR-AUC)**: se concentra en la clase fraude y no depende del umbral. El umbral final se eligió con **F2**, que prioriza el *recall*, porque dejar pasar un fraude cuesta más que una falsa alarma.
+
+**Modelos y búsqueda de hiperparámetros (b, c).** Todos los ensambles de clase con sus grillas (Bagging, Random Forest, AdaBoost, Gradient Boosting, Voting, Stacking), más LightGBM y un Stacking de los mejores ensambles; la regresión logística es el modelo base. Se eligió el mejor de cada familia:
+
+```{r}
+s <- sel[, c("familia", "modelo", "ap_media", "ap_sd")]
+tab(s, "Los 3 clasificadores seleccionados (validación cruzada)", digits = 3,
+    nombres = c("Familia", "Modelo", "AP", "sd"))
+```
+
+**Evaluación (d).**
+
+```{r}
+t2 <- te2[, c("modelo", "average_precision", "recall", "precision", "f1", "TP", "FN", "FP")]
+tab(t2, "Desempeño en el test (95 fraudes entre 56 746 transacciones)", digits = 3,
+    nombres = c("Modelo", "AP", "Recall", "Precisión", "F1", "Fraudes detectados", "Fraudes no detectados", "Falsas alarmas"))
+```
+
+El ganador, elegido por validación cruzada, es **`r G2`**, que también tiene el mejor AP en el test (`r num(g2t$average_precision)` frente a `r num(base2$average_precision)` del modelo base). Con el umbral F2 detecta `r g2t$TP` de los 95 fraudes con solo `r g2t$FP` falsas alarmas entre 56 651 transacciones legítimas (0.05 %), mientras que la regresión logística genera `r base2$FP`. Bagging logra un desempeño operativo casi idéntico, y el Stacking de ensambles, segundo en validación cruzada, no mejoró en el test y es el más costoso de entrenar: combinar modelos fuertes y parecidos no garantiza ganancia. Las diferencias entre los mejores modelos están dentro de una desviación estándar, porque cada fold de validación tiene solo unos 76 fraudes. Las variables más importantes (`V14`, `V4`, `V10`) coinciden con el EDA.
+
+**Recomendación.** Bloquear automáticamente sobre el umbral y enviar a revisión manual una franja de riesgo intermedia, ajustando el umbral al costo real de cada error. Como los datos cubren solo dos días, conviene validar con datos más recientes antes de llevarlo a producción.
+
+```{=latex}
+\newpage
+```
+
+# Caso 3: Precio de viviendas con Regresión Regularizada
+
+**Preprocesamiento (a).** 1 460 casas y 79 variables con fuerte multicolinealidad (por ejemplo, autos y área del garaje: 0.88). Según el diccionario, la mayoría de los `NA` significan "no tiene" y se codificaron como categoría con una regla fija; los faltantes reales (`LotFrontage`, revestimiento, etc.) se imputaron dentro del pipeline. Las casas de más de 4 000 pies² se excluyeron solo al entrenar. Comparando 48 combinaciones con validación cruzada, la mejor fue: **precio en logaritmo**, imputación MICE, **Yeo-Johnson** en numéricas y one-hot en categóricas.
+
+**Métrica.** **RMSE sobre el logaritmo del precio**: mide el error relativo (las casas caras no dominan) y es la métrica de Kaggle.
+
+**Modelos y búsqueda de hiperparámetros (b, c).** Grillas de clase con `GridSearchCV`: 100 valores de $\lambda$ para Ridge y Lasso, y 20 × 4 para Elastic Net.
+
+```{r}
+m <- merge(cv3[, c("modelo", "rmse_log", "rmse_log_sd", "mejores_parametros")],
+           te3[, c("modelo", "rmse_log", "mae", "r2")], by = "modelo", suffixes = c("_cv", "_test"))
+m <- merge(m, setNames(coef3[, c("modelo", "distintos_de_cero")], c("modelo", "vars")), by = "modelo", all.x = TRUE)
+m <- m[order(m$rmse_log_cv), c("modelo", "rmse_log_cv", "rmse_log_sd", "rmse_log_test", "mae", "r2", "vars", "mejores_parametros")]
+m$mejores_parametros <- gsub("np\\.float64\\(|\\)", "", m$mejores_parametros)
+tab(m, "Comparación de modelos (validación cruzada y test)", digits = 4,
+    nombres = c("Modelo", "RMSE log (CV)", "sd", "RMSE log (test)", "MAE test ($)", "R2 test", "Variables usadas", "Hiperparámetros"))
+```
+
+**Evaluación (d).** La regularización reduce el error frente a la regresión lineal (RMSE log de `r num(ols_cv$rmse_log)` a `r num(g3cv$rmse_log)` en CV y de `r num(ols_t$rmse_log)` a `r num(g3t$rmse_log)` en test) y estabiliza los coeficientes. Ridge, Lasso y Elastic Net empatan (diferencias ≈ 0.0003, frente a una desviación estándar de ≈ 0.03), por lo que se eligió **`r G3`**: menor error en CV y el más simple (91 de 311 columnas). En el test explica el `r pct(100 * g3t$r2, 0)` de la variabilidad, con un error absoluto medio de `r ent(g3t$mae)` dólares (error relativo mediano de `r pct(g3t[["error_relativo_mediano_%"]])`). El Stacking de los tres no aportó mejora.
+
+**Verificación en Kaggle.** Reentrenado con todo `train.csv`, el modelo obtuvo un puntaje de **0.12504** en Kaggle (RMSE log sobre las 1 459 casas de `test.csv`), en línea con la validación propia (`r num(g3cv$rmse_log, 4)` en CV y `r num(g3t$rmse_log, 4)` en el test): el modelo generaliza bien.
+
+**Conclusión general.** Elegir la métrica según el costo de los errores (Lift, PR-AUC, RMSE log) y mantener todo el preprocesamiento dentro del pipeline fue tan importante como el algoritmo: en los casos 2 y 3 varios modelos empataron, y la decisión se basó en la estabilidad y la simplicidad.
